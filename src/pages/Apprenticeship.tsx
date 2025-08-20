@@ -55,9 +55,31 @@ const Apprenticeship = () => {
       <Header />
       
       <main className="pt-24 pb-16">
+        {/* Hero Section */}
+        <section className="relative min-h-[60vh] flex items-center justify-center mb-16">
+          <div className="absolute inset-0">
+            <img 
+              src="/lovable-uploads/1a6970cc-f704-4886-9f0f-0f909832f3d2.png" 
+              alt="Naya's Luxe Background" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-luxury-black/40"></div>
+          </div>
+          
+          <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="font-playfair text-4xl md:text-5xl font-bold text-white mb-6 animate-fade-in-up">
+              Beauty Apprenticeship Programs
+            </h1>
+            <p className="font-inter text-lg text-white/90 max-w-3xl mx-auto animate-fade-in-up" style={{animationDelay: '0.2s'}}>
+              Launch your career in the beauty industry with our comprehensive training programs. 
+              Learn from experienced professionals and earn industry-recognized certifications.
+            </p>
+          </div>
+        </section>
+
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           {/* Hero Section */}
-          <div className="text-center mb-16">
+          <div className="text-center mb-16" style={{display: 'none'}}>
             <h1 className="font-playfair text-4xl md:text-5xl font-bold text-luxury-black mb-6 animate-fade-in-up">
               Beauty Apprenticeship Programs
             </h1>

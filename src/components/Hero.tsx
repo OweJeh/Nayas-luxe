@@ -4,10 +4,15 @@ import { Link } from "react-router-dom";
 
 const Hero = () => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-hero">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 bg-luxury-cream">
-        <div className="absolute inset-0 bg-gradient-to-br from-luxury-black/60 via-luxury-gold/20 to-luxury-cream/30" />
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+      {/* Background Image */}
+      <div className="absolute inset-0">
+        <img 
+          src="/lovable-uploads/1a6970cc-f704-4886-9f0f-0f909832f3d2.png" 
+          alt="Naya's Luxe Background" 
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-luxury-black/40 via-luxury-gold/10 to-luxury-cream/20" />
         <div className="absolute top-20 left-10 animate-float">
           <Sparkles className="h-16 w-16 text-luxury-gold/30" />
         </div>
@@ -70,12 +75,6 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-        <div className="w-6 h-10 border-2 border-luxury-gold rounded-full flex justify-center">
-          <div className="w-1 h-3 bg-luxury-gold rounded-full mt-2 animate-pulse"></div>
-        </div>
-      </div>
     </section>
   );
 };
