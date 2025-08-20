@@ -18,7 +18,7 @@ const Header = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="fixed top-0 w-full z-50 bg-luxury-cream/95 backdrop-blur-sm border-b border-luxury-gold/20">
+    <header className="fixed top-0 w-full z-50 bg-luxury-cream/90 backdrop-blur-md border-b border-luxury-gold/20 shadow-lg">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           {/* Logo */}

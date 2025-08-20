@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,9 @@ import Header from "@/components/Header";
 
 const Booking = () => {
   const { toast } = useToast();
+  const { service: routeService } = useParams();
   const [selectedService, setSelectedService] = useState("");
+  const [selectedSubService, setSelectedSubService] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
 
@@ -21,6 +24,97 @@ const Booking = () => {
     { value: "nails", label: "Nail Artistry", price: "₵80 - ₵200" },
     { value: "hair", label: "Hair Braiding", price: "₵120 - ₵350" }
   ];
+
+  const serviceOptions = {
+    makeup: {
+      "Bridal Makeup": [
+        { name: "Classic Bridal", price: "₵300" },
+        { name: "Glamour Bridal", price: "₵400" },
+        { name: "Traditional Bridal", price: "₵350" }
+      ],
+      "Party Makeup": [
+        { name: "Birthday Party", price: "₵200" },
+        { name: "Evening Glam", price: "₵250" },
+        { name: "Cocktail Look", price: "₵220" }
+      ],
+      "Photoshoot Makeup": [
+        { name: "Editorial", price: "₵300" },
+        { name: "Portrait", price: "₵250" },
+        { name: "Fashion", price: "₵350" }
+      ],
+      "Everyday Makeup": [
+        { name: "Natural Look", price: "₵150" },
+        { name: "Office Ready", price: "₵180" },
+        { name: "Date Night", price: "₵200" }
+      ]
+    },
+    lashes: {
+      "Classic Lashes": [
+        { name: "Natural Classic", price: "₵200" },
+        { name: "Dramatic Classic", price: "₵250" }
+      ],
+      "Volume Lashes": [
+        { name: "Russian Volume", price: "₵350" },
+        { name: "Mega Volume", price: "₵400" }
+      ],
+      "Hybrid Lashes": [
+        { name: "Classic + Volume Mix", price: "₵300" }
+      ],
+      "Lash Maintenance": [
+        { name: "Fill-in Service", price: "₵120" },
+        { name: "Lash Removal", price: "₵80" }
+      ]
+    },
+    nails: {
+      "Manicure": [
+        { name: "Classic Manicure", price: "₵80" },
+        { name: "Gel Manicure", price: "₵120" },
+        { name: "French Manicure", price: "₵100" }
+      ],
+      "Nail Art": [
+        { name: "Simple Nail Art", price: "₵150" },
+        { name: "Complex Designs", price: "₵200" },
+        { name: "3D Nail Art", price: "₵250" }
+      ],
+      "Pedicure": [
+        { name: "Classic Pedicure", price: "₵100" },
+        { name: "Spa Pedicure", price: "₵150" }
+      ],
+      "Extensions": [
+        { name: "Acrylic Extensions", price: "₵180" },
+        { name: "Gel Extensions", price: "₵200" }
+      ]
+    },
+    hair: {
+      "Braiding Styles": [
+        { name: "Box Braids", price: "₵200" },
+        { name: "Knotless Braids", price: "₵250" },
+        { name: "Fulani Braids", price: "₵220" },
+        { name: "Ghana Braids", price: "₵180" }
+      ],
+      "Protective Styles": [
+        { name: "Twist Outs", price: "₵150" },
+        { name: "Bantu Knots", price: "₵120" },
+        { name: "Cornrows", price: "₵120" }
+      ],
+      "Natural Hair Care": [
+        { name: "Wash & Style", price: "₵100" },
+        { name: "Deep Conditioning", price: "₵80" },
+        { name: "Trim & Style", price: "₵120" }
+      ],
+      "Special Occasions": [
+        { name: "Bridal Hair", price: "₵350" },
+        { name: "Party Updo", price: "₵200" },
+        { name: "Formal Styling", price: "₵180" }
+      ]
+    }
+  };
+
+  useEffect(() => {
+    if (routeService && services.find(s => s.value === routeService)) {
+      setSelectedService(routeService);
+    }
+  }, [routeService]);
 
   const timeSlots = [
     "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
@@ -85,23 +179,56 @@ const Booking = () => {
                       </div>
 
                       {/* Service Selection */}
-                      <div>
-                        <Label className="font-inter font-medium">Select Service</Label>
-                        <Select value={selectedService} onValueChange={setSelectedService}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choose your desired service" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {services.map((service) => (
-                              <SelectItem key={service.value} value={service.value}>
-                                <div className="flex justify-between items-center w-full">
-                                  <span>{service.label}</span>
-                                  <span className="text-luxury-gold font-medium ml-4">{service.price}</span>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="font-inter font-medium">Select Service Category</Label>
+                          <Select value={selectedService} onValueChange={(value) => {
+                            setSelectedService(value);
+                            setSelectedSubService("");
+                          }}>
+                            <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
+                              <SelectValue placeholder="Choose service category" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury">
+                              {services.map((service) => (
+                                <SelectItem key={service.value} value={service.value} className="hover:bg-luxury-gold/10">
+                                  <div className="flex justify-between items-center w-full">
+                                    <span>{service.label}</span>
+                                    <span className="text-luxury-gold font-medium ml-4">{service.price}</span>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {selectedService && (
+                          <div>
+                            <Label className="font-inter font-medium">Select Specific Service</Label>
+                            <Select value={selectedSubService} onValueChange={setSelectedSubService}>
+                              <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
+                                <SelectValue placeholder="Choose specific service" />
+                              </SelectTrigger>
+                              <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury max-h-96 overflow-y-auto">
+                                {Object.entries(serviceOptions[selectedService as keyof typeof serviceOptions] || {}).map(([category, items]) => (
+                                  <div key={category}>
+                                    <div className="px-2 py-1 text-xs font-semibold text-luxury-gold bg-luxury-gold/10 sticky top-0">
+                                      {category}
+                                    </div>
+                                    {items.map((item) => (
+                                      <SelectItem key={item.name} value={item.name} className="hover:bg-luxury-gold/10 pl-6">
+                                        <div className="flex justify-between items-center w-full">
+                                          <span>{item.name}</span>
+                                          <span className="text-luxury-gold font-medium ml-4">{item.price}</span>
+                                        </div>
+                                      </SelectItem>
+                                    ))}
+                                  </div>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
                       </div>
 
                       {/* Date and Time */}
@@ -120,12 +247,12 @@ const Booking = () => {
                         <div>
                           <Label className="font-inter font-medium">Preferred Time</Label>
                           <Select value={selectedTime} onValueChange={setSelectedTime}>
-                            <SelectTrigger>
+                            <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
                               <SelectValue placeholder="Select time slot" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury">
                               {timeSlots.map((time) => (
-                                <SelectItem key={time} value={time}>
+                                <SelectItem key={time} value={time} className="hover:bg-luxury-gold/10">
                                   {time}
                                 </SelectItem>
                               ))}
@@ -172,6 +299,25 @@ const Booking = () => {
                       <Sparkles className="h-5 w-5 text-luxury-gold" />
                       <span className="font-inter text-luxury-black">Loyalty Points: 250 ⭐</span>
                     </div>
+
+                    {selectedService && selectedSubService && (
+                      <div className="bg-luxury-gold/10 p-4 rounded-lg border border-luxury-gold/20">
+                        <h4 className="font-playfair font-semibold text-luxury-black mb-2">Selected Service</h4>
+                        <p className="text-sm font-inter text-luxury-black">
+                          <strong>{services.find(s => s.value === selectedService)?.label}</strong> - {selectedSubService}
+                        </p>
+                        {selectedDate && (
+                          <p className="text-sm font-inter text-luxury-black mt-1">
+                            <strong>Date:</strong> {new Date(selectedDate).toLocaleDateString()}
+                          </p>
+                        )}
+                        {selectedTime && (
+                          <p className="text-sm font-inter text-luxury-black mt-1">
+                            <strong>Time:</strong> {selectedTime}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <div className="border-t border-luxury-gold/20 pt-4">
                       <h4 className="font-playfair font-semibold text-luxury-black mb-3">Booking Policies</h4>
