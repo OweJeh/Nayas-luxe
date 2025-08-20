@@ -18,6 +18,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        luxury: "bg-gradient-to-r from-luxury-gold to-luxury-gold/90 text-luxury-black font-semibold shadow-gold hover:shadow-luxury transition-all duration-300 hover:scale-105 rounded-xl",
+        elegant: "bg-luxury-black text-luxury-cream border-2 border-luxury-gold/20 hover:border-luxury-gold font-semibold transition-all duration-300 hover:bg-luxury-gold hover:text-luxury-black rounded-xl",
       },
       size: {
         default: "h-10 px-4 py-2",
