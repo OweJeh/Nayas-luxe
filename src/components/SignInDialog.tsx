@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { User, Mail, Lock, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface SignInDialogProps {
   open: boolean;
@@ -18,9 +19,16 @@ const SignInDialog = ({ open, onOpenChange }: SignInDialogProps) => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const { toast } = useToast();
+  const { signIn } = useAuth();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Sign in the user
+    signIn({
+      name: isSignUp ? name : email.split('@')[0], // Use name for signup or email username for signin
+      email: email
+    });
     
     if (isSignUp) {
       toast({

@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Menu, X, Star, User } from "lucide-react";
+import { Menu, X, Star, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
 import SignInDialog from "@/components/SignInDialog";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const location = useLocation();
+  const { user, isSignedIn, signOut } = useAuth();
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -51,19 +53,42 @@ const Header = () => {
 
           {/* User Actions */}
           <div className="hidden md:flex items-center space-x-4">
-            <div className="flex items-center space-x-2 text-luxury-gold">
-              <Star className="h-4 w-4 fill-current" />
-              <span className="font-inter text-sm font-medium">250 Points</span>
-            </div>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
-              onClick={() => setIsSignInOpen(true)}
-            >
-              <User className="h-4 w-4 mr-2" />
-              Sign In
-            </Button>
+            {isSignedIn ? (
+              <>
+                <div className="flex items-center space-x-2 text-luxury-gold">
+                  <Star className="h-4 w-4 fill-current" />
+                  <span className="font-inter text-sm font-medium">{user?.loyaltyPoints} Points</span>
+                </div>
+                <span className="font-inter text-sm text-luxury-black">
+                  Welcome, {user?.name}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
+                  onClick={signOut}
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center space-x-2 text-luxury-gold">
+                  <Star className="h-4 w-4 fill-current" />
+                  <span className="font-inter text-sm font-medium">Sign in for points</span>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
+                  onClick={() => setIsSignInOpen(true)}
+                >
+                  <User className="h-4 w-4 mr-2" />
+                  Sign In
+                </Button>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -98,20 +123,46 @@ const Header = () => {
               ))}
               <div className="px-3 py-2 border-t border-luxury-gold/20">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2 text-luxury-gold">
-                    <Star className="h-4 w-4 fill-current" />
-                    <span className="text-sm font-medium">250 Points</span>
-                  </div>
-                  <Button 
-                    size="sm" 
-                    variant="luxury"
-                    onClick={() => {
-                      setIsSignInOpen(true);
-                      setIsMenuOpen(false);
-                    }}
-                  >
-                    Sign In
-                  </Button>
+                  {isSignedIn ? (
+                    <>
+                      <div className="flex flex-col space-y-1">
+                        <div className="flex items-center space-x-2 text-luxury-gold">
+                          <Star className="h-4 w-4 fill-current" />
+                          <span className="text-sm font-medium">{user?.loyaltyPoints} Points</span>
+                        </div>
+                        <span className="text-xs text-luxury-black/70">
+                          Welcome, {user?.name}
+                        </span>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => {
+                          signOut();
+                          setIsMenuOpen(false);
+                        }}
+                      >
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center space-x-2 text-luxury-gold">
+                        <Star className="h-4 w-4 fill-current" />
+                        <span className="text-sm font-medium">Sign in for points</span>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        variant="luxury"
+                        onClick={() => {
+                          setIsSignInOpen(true);
+                          setIsMenuOpen(false);
+                        }}
+                      >
+                        Sign In
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
