@@ -80,7 +80,7 @@ const Contact = () => {
                           <SelectTrigger>
                             <SelectValue placeholder="Select message type" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="bg-luxury-cream border-luxury-gold/20 shadow-lg">
                             <SelectItem value="general">General Inquiry</SelectItem>
                             <SelectItem value="booking">Booking Question</SelectItem>
                             <SelectItem value="complaint">Complaint</SelectItem>
