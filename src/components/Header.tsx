@@ -53,7 +53,15 @@ const Header = () => {
               <Star className="h-4 w-4 fill-current" />
               <span className="font-inter text-sm font-medium">250 Points</span>
             </div>
-            <Button variant="outline" size="sm" className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
+              onClick={() => {
+                // Simple sign in simulation
+                alert('Sign in functionality would be implemented here. For now, you have been signed in as a demo user!');
+              }}
+            >
               <User className="h-4 w-4 mr-2" />
               Sign In
             </Button>
@@ -95,7 +103,15 @@ const Header = () => {
                     <Star className="h-4 w-4 fill-current" />
                     <span className="text-sm font-medium">250 Points</span>
                   </div>
-                  <Button size="sm" variant="luxury">
+                  <Button 
+                    size="sm" 
+                    variant="luxury"
+                    onClick={() => {
+                      // Simple sign in simulation
+                      alert('Sign in functionality would be implemented here. For now, you have been signed in as a demo user!');
+                      setIsMenuOpen(false);
+                    }}
+                  >
                     Sign In
                   </Button>
                 </div>

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 const Hero = () => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
       {/* Background Image */}
       <div className="absolute inset-0">
         <img 
@@ -26,11 +26,20 @@ const Hero = () => {
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="max-w-4xl mx-auto">
+          {/* Logo */}
+          <div className="animate-fade-in-up mb-8">
+            <img 
+              src="/lovable-uploads/8fe4087e-b35e-4dd8-abe2-d0ed508a5633.png" 
+              alt="Naya's Luxe Logo" 
+              className="h-24 w-auto mx-auto mb-6"
+            />
+          </div>
+
           {/* Main Heading */}
-          <div className="animate-fade-in-up">
+          <div className="animate-fade-in-up" style={{animationDelay: '0.1s'}}>
             <h1 className="font-playfair text-5xl md:text-7xl lg:text-8xl font-bold text-luxury-black mb-6">
-              Experience
-              <span className="block text-luxury-gold">Luxury Beauty</span>
+              Welcome to
+              <span className="block text-luxury-gold">Naya's Luxe</span>
             </h1>
           </div>
 

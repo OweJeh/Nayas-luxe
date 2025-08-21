@@ -56,7 +56,7 @@ const Apprenticeship = () => {
       
       <main className="pt-24 pb-16">
         {/* Hero Section */}
-        <section className="relative min-h-[60vh] flex items-center justify-center mb-16">
+        <section className="relative min-h-[60vh] flex items-center justify-center mb-16 pt-20">
           <div className="absolute inset-0">
             <img 
               src="/lovable-uploads/1a6970cc-f704-4886-9f0f-0f909832f3d2.png" 
@@ -127,7 +127,10 @@ const Apprenticeship = () => {
                         Payment plans available
                       </span>
                     </div>
-                    <Button className="w-full btn-luxury">
+                    <Button 
+                      className="w-full btn-luxury"
+                      onClick={() => document.getElementById('application-form')?.scrollIntoView({ behavior: 'smooth' })}
+                    >
                       Apply Now
                     </Button>
                   </div>
@@ -137,7 +140,7 @@ const Apprenticeship = () => {
           </div>
 
           {/* Application Form */}
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-4xl mx-auto" id="application-form">
             <Card className="card-luxury animate-fade-in-up">
               <CardHeader className="text-center">
                 <CardTitle className="font-playfair text-3xl text-luxury-black mb-4">
