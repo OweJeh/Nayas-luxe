@@ -4,24 +4,16 @@ import { Link } from "react-router-dom";
 
 const Hero = () => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-      {/* Background Image */}
-      <div className="absolute inset-0">
-        <img 
-          src="/lovable-uploads/1a6970cc-f704-4886-9f0f-0f909832f3d2.png" 
-          alt="Naya's Luxe Background" 
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-luxury-black/40 via-luxury-gold/10 to-luxury-cream/20" />
-        <div className="absolute top-20 left-10 animate-float">
-          <Sparkles className="h-16 w-16 text-luxury-gold/30" />
-        </div>
-        <div className="absolute bottom-32 right-16 animate-float" style={{animationDelay: '1s'}}>
-          <Star className="h-12 w-12 text-luxury-gold/40" />
-        </div>
-        <div className="absolute top-1/3 right-1/4 animate-float" style={{animationDelay: '2s'}}>
-          <Sparkles className="h-8 w-8 text-luxury-gold/25" />
-        </div>
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20 bg-luxury-cream">
+      {/* Decorative Elements */}
+      <div className="absolute top-20 left-10 animate-float">
+        <Sparkles className="h-16 w-16 text-luxury-gold/30" />
+      </div>
+      <div className="absolute bottom-32 right-16 animate-float" style={{animationDelay: '1s'}}>
+        <Star className="h-12 w-12 text-luxury-gold/40" />
+      </div>
+      <div className="absolute top-1/3 right-1/4 animate-float" style={{animationDelay: '2s'}}>
+        <Sparkles className="h-8 w-8 text-luxury-gold/25" />
       </div>
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Menu, X, Star, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
+import SignInDialog from "@/components/SignInDialog";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSignInOpen, setIsSignInOpen] = useState(false);
   const location = useLocation();
 
   const navigation = [
@@ -57,10 +59,7 @@ const Header = () => {
               variant="outline" 
               size="sm" 
               className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
-              onClick={() => {
-                // Simple sign in simulation
-                alert('Sign in functionality would be implemented here. For now, you have been signed in as a demo user!');
-              }}
+              onClick={() => setIsSignInOpen(true)}
             >
               <User className="h-4 w-4 mr-2" />
               Sign In
@@ -107,8 +106,7 @@ const Header = () => {
                     size="sm" 
                     variant="luxury"
                     onClick={() => {
-                      // Simple sign in simulation
-                      alert('Sign in functionality would be implemented here. For now, you have been signed in as a demo user!');
+                      setIsSignInOpen(true);
                       setIsMenuOpen(false);
                     }}
                   >
@@ -120,6 +118,11 @@ const Header = () => {
           </div>
         )}
       </div>
+
+      <SignInDialog 
+        open={isSignInOpen} 
+        onOpenChange={setIsSignInOpen} 
+      />
     </header>
   );
 };
