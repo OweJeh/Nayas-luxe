@@ -8,15 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar, Clock, User, Phone, Mail, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/SupabaseAuthContext";
 import Header from "@/components/Header";
+import SupabaseBookingForm from "@/components/SupabaseBookingForm";
 
 const Booking = () => {
+  const { profile, isSignedIn } = useAuth();
   const { toast } = useToast();
-  const { service: routeService } = useParams();
-  const [selectedService, setSelectedService] = useState("");
-  const [selectedSubService, setSelectedSubService] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
 
   const services = [
     { value: "makeup", label: "Professional Makeup", price: "₵150 - ₵300" },
@@ -110,11 +108,7 @@ const Booking = () => {
     }
   };
 
-  useEffect(() => {
-    if (routeService && services.find(s => s.value === routeService)) {
-      setSelectedService(routeService);
-    }
-  }, [routeService]);
+  // Remove unused code since booking form is now handled by SupabaseBookingForm
 
   const timeSlots = [
     "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
@@ -160,122 +154,7 @@ const Booking = () => {
                   </CardHeader>
                   
                   <CardContent>
-                    <form onSubmit={handleBooking} className="space-y-6">
-                      {/* Personal Information */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="fullName" className="font-inter font-medium">Full Name</Label>
-                          <Input id="fullName" placeholder="Enter your full name" required />
-                        </div>
-                        <div>
-                          <Label htmlFor="phone" className="font-inter font-medium">Phone Number</Label>
-                          <Input id="phone" type="tel" placeholder="+233 XX XXX XXXX" required />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="email" className="font-inter font-medium">Email Address</Label>
-                        <Input id="email" type="email" placeholder="your.email@example.com" required />
-                      </div>
-
-                      {/* Service Selection */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label className="font-inter font-medium">Select Service Category</Label>
-                          <Select value={selectedService} onValueChange={(value) => {
-                            setSelectedService(value);
-                            setSelectedSubService("");
-                          }}>
-                            <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
-                              <SelectValue placeholder="Choose service category" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury">
-                              {services.map((service) => (
-                                <SelectItem key={service.value} value={service.value} className="hover:bg-luxury-gold/10">
-                                  <div className="flex justify-between items-center w-full">
-                                    <span>{service.label}</span>
-                                    <span className="text-luxury-gold font-medium ml-4">{service.price}</span>
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {selectedService && (
-                          <div>
-                            <Label className="font-inter font-medium">Select Specific Service</Label>
-                            <Select value={selectedSubService} onValueChange={setSelectedSubService}>
-                              <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
-                                <SelectValue placeholder="Choose specific service" />
-                              </SelectTrigger>
-                              <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury max-h-96 overflow-y-auto">
-                                {Object.entries(serviceOptions[selectedService as keyof typeof serviceOptions] || {}).map(([category, items]) => (
-                                  <div key={category}>
-                                    <div className="px-2 py-1 text-xs font-semibold text-luxury-gold bg-luxury-gold/10 sticky top-0">
-                                      {category}
-                                    </div>
-                                    {items.map((item) => (
-                                      <SelectItem key={item.name} value={item.name} className="hover:bg-luxury-gold/10 pl-6">
-                                        <div className="flex justify-between items-center w-full">
-                                          <span>{item.name}</span>
-                                          <span className="text-luxury-gold font-medium ml-4">{item.price}</span>
-                                        </div>
-                                      </SelectItem>
-                                    ))}
-                                  </div>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Date and Time */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="date" className="font-inter font-medium">Preferred Date</Label>
-                          <Input 
-                            id="date" 
-                            type="date" 
-                            value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            min={new Date().toISOString().split('T')[0]}
-                            required 
-                          />
-                        </div>
-                        <div>
-                          <Label className="font-inter font-medium">Preferred Time</Label>
-                          <Select value={selectedTime} onValueChange={setSelectedTime}>
-                            <SelectTrigger className="bg-luxury-cream border-luxury-gold/30">
-                              <SelectValue placeholder="Select time slot" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-luxury-cream border-luxury-gold/30 shadow-luxury">
-                              {timeSlots.map((time) => (
-                                <SelectItem key={time} value={time} className="hover:bg-luxury-gold/10">
-                                  {time}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      {/* Special Requests */}
-                      <div>
-                        <Label htmlFor="notes" className="font-inter font-medium">Special Requests (Optional)</Label>
-                        <Textarea 
-                          id="notes" 
-                          placeholder="Any specific requirements or preferences..."
-                          rows={4}
-                        />
-                      </div>
-
-                      <Button type="submit" className="w-full btn-luxury text-lg py-6">
-                        <Sparkles className="mr-2 h-5 w-5" />
-                        Confirm Booking
-                      </Button>
-                    </form>
+                    <SupabaseBookingForm />
                   </CardContent>
                 </Card>
               </div>
@@ -290,32 +169,29 @@ const Booking = () => {
                   </CardHeader>
                   
                   <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-3">
-                      <User className="h-5 w-5 text-luxury-gold" />
-                      <span className="font-inter text-luxury-black">Guest Client</span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-3">
-                      <Sparkles className="h-5 w-5 text-luxury-gold" />
-                      <span className="font-inter text-luxury-black">Loyalty Points: 250 ⭐</span>
-                    </div>
-
-                    {selectedService && selectedSubService && (
-                      <div className="bg-luxury-gold/10 p-4 rounded-lg border border-luxury-gold/20">
-                        <h4 className="font-playfair font-semibold text-luxury-black mb-2">Selected Service</h4>
-                        <p className="text-sm font-inter text-luxury-black">
-                          <strong>{services.find(s => s.value === selectedService)?.label}</strong> - {selectedSubService}
+                    {isSignedIn && profile ? (
+                      <>
+                        <div className="flex items-center space-x-3">
+                          <User className="h-5 w-5 text-luxury-gold" />
+                          <span className="font-inter text-luxury-black">{profile.full_name}</span>
+                        </div>
+                        
+                        <div className="flex items-center space-x-3">
+                          <Sparkles className="h-5 w-5 text-luxury-gold" />
+                          <span className="font-inter text-luxury-black">Loyalty Points: {profile.loyalty_points} ⭐</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-center py-4">
+                        <p className="font-inter text-luxury-black/70 mb-4">
+                          Sign in to earn loyalty points and track your appointments
                         </p>
-                        {selectedDate && (
-                          <p className="text-sm font-inter text-luxury-black mt-1">
-                            <strong>Date:</strong> {new Date(selectedDate).toLocaleDateString()}
-                          </p>
-                        )}
-                        {selectedTime && (
-                          <p className="text-sm font-inter text-luxury-black mt-1">
-                            <strong>Time:</strong> {selectedTime}
-                          </p>
-                        )}
+                        <Button 
+                          onClick={() => window.location.href = '/auth'}
+                          className="btn-luxury"
+                        >
+                          Sign In
+                        </Button>
                       </div>
                     )}
 

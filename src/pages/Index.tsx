@@ -1,8 +1,8 @@
 import Hero from "@/components/Hero";
 import ServicesSection from "@/components/ServicesSection";
 import Header from "@/components/Header";
-import LoyaltyPointsSection from "@/components/LoyaltyPointsSection";
-import { useAuth } from "@/contexts/AuthContext";
+import SupabaseLoyaltyPointsSection from "@/components/SupabaseLoyaltyPointsSection";
+import { useAuth } from "@/contexts/SupabaseAuthContext";
 
 const Index = () => {
   const { isSignedIn } = useAuth();
@@ -11,7 +11,7 @@ const Index = () => {
     <div className="min-h-screen bg-luxury-cream">
       <Header />
       <Hero />
-      {isSignedIn && <LoyaltyPointsSection />}
+      {isSignedIn && <SupabaseLoyaltyPointsSection />}
       <ServicesSection />
     </div>
   );

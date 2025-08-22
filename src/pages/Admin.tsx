@@ -1,0 +1,604 @@
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users, Calendar, Settings, Trophy, DollarSign, TrendingUp } from "lucide-react";
+import { useAuth } from "@/contexts/SupabaseAuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import Header from "@/components/Header";
+
+interface Profile {
+  id: string;
+  user_id: string;
+  full_name: string;
+  role: string;
+  loyalty_points: number;
+  phone?: string;
+  created_at: string;
+}
+
+interface Appointment {
+  id: string;
+  appointment_date: string;
+  appointment_time: string;
+  status: string;
+  price: number;
+  client: { full_name: string };
+  services: { name: string; category: string };
+}
+
+interface AdminStats {
+  totalClients: number;
+  totalBookings: number;
+  totalLoyaltyPoints: number;
+  monthlyRevenue: number;
+}
+
+const Admin = () => {
+  const { isSignedIn, isAdmin, isLoading } = useAuth();
+  const { toast } = useToast();
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [stats, setStats] = useState<AdminStats>({
+    totalClients: 0,
+    totalBookings: 0,
+    totalLoyaltyPoints: 0,
+    monthlyRevenue: 0
+  });
+  const [loyaltyRate, setLoyaltyRate] = useState("10");
+  const [pointsRate, setPointsRate] = useState("10");
+  const [loading, setLoading] = useState(true);
+
+  // Redirect if not admin
+  if (!isLoading && (!isSignedIn || !isAdmin)) {
+    return <Navigate to="/" replace />;
+  }
+
+  const fetchUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching users:', error);
+        return;
+      }
+
+      setUsers(data || []);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
+
+  const fetchAppointments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('appointments')
+        .select(`
+          id,
+          appointment_date,
+          appointment_time,
+          status,
+          price,
+          client:profiles!appointments_client_id_fkey (
+            full_name
+          ),
+          services (
+            name,
+            category
+          )
+        `)
+        .order('appointment_date', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching appointments:', error);
+        return;
+      }
+
+      setAppointments(data || []);
+    } catch (error) {
+      console.error('Error fetching appointments:', error);
+    }
+  };
+
+  const fetchSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('settings')
+        .select('key, value')
+        .in('key', ['loyalty_points_rate', 'points_to_currency_rate']);
+
+      if (error) {
+        console.error('Error fetching settings:', error);
+        return;
+      }
+
+      const settingsMap = data?.reduce((acc, setting) => {
+        acc[setting.key] = setting.value;
+        return acc;
+      }, {} as Record<string, string>) || {};
+
+      setLoyaltyRate(settingsMap.loyalty_points_rate || "10");
+      setPointsRate(settingsMap.points_to_currency_rate || "10");
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    }
+  };
+
+  const calculateStats = () => {
+    const totalClients = users.filter(user => user.role === 'client').length;
+    const totalBookings = appointments.length;
+    const totalLoyaltyPoints = users.reduce((sum, user) => sum + user.loyalty_points, 0);
+    
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+    const monthlyRevenue = appointments
+      .filter(apt => {
+        const aptDate = new Date(apt.appointment_date);
+        return aptDate.getMonth() === currentMonth && 
+               aptDate.getFullYear() === currentYear &&
+               apt.status === 'completed';
+      })
+      .reduce((sum, apt) => sum + apt.price, 0);
+
+    setStats({
+      totalClients,
+      totalBookings,
+      totalLoyaltyPoints,
+      monthlyRevenue
+    });
+  };
+
+  useEffect(() => {
+    if (isAdmin) {
+      Promise.all([
+        fetchUsers(),
+        fetchAppointments(),
+        fetchSettings()
+      ]).then(() => {
+        setLoading(false);
+      });
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (users.length > 0 && appointments.length > 0) {
+      calculateStats();
+    }
+  }, [users, appointments]);
+
+  const updateUserRole = async (userId: string, newRole: 'client' | 'staff' | 'admin') => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('user_id', userId);
+
+      if (error) {
+        console.error('Error updating user role:', error);
+        toast({
+          title: "Error",
+          description: "Failed to update user role",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Role Updated",
+        description: `User role has been updated to ${newRole}`
+      });
+
+      fetchUsers();
+    } catch (error) {
+      console.error('Error updating user role:', error);
+    }
+  };
+
+  const updateAppointmentStatus = async (appointmentId: string, newStatus: 'pending' | 'confirmed' | 'completed' | 'cancelled') => {
+    try {
+      const { error } = await supabase
+        .from('appointments')
+        .update({ status: newStatus })
+        .eq('id', appointmentId);
+
+      if (error) {
+        console.error('Error updating appointment status:', error);
+        toast({
+          title: "Error",
+          description: "Failed to update appointment status",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Status Updated",
+        description: `Appointment status has been updated to ${newStatus}`
+      });
+
+      fetchAppointments();
+    } catch (error) {
+      console.error('Error updating appointment status:', error);
+    }
+  };
+
+  const updateSettings = async () => {
+    try {
+      const updates = [
+        { key: 'loyalty_points_rate', value: loyaltyRate },
+        { key: 'points_to_currency_rate', value: pointsRate }
+      ];
+
+      for (const update of updates) {
+        const { error } = await supabase
+          .from('settings')
+          .update({ value: update.value, updated_at: new Date().toISOString() })
+          .eq('key', update.key);
+
+        if (error) {
+          console.error('Error updating settings:', error);
+          throw error;
+        }
+      }
+
+      toast({
+        title: "Settings Updated",
+        description: "Loyalty point settings have been updated successfully"
+      });
+    } catch (error) {
+      console.error('Error updating settings:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update settings",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      pending: { variant: "secondary" as const, label: "Pending" },
+      confirmed: { variant: "default" as const, label: "Confirmed" },
+      completed: { variant: "outline" as const, label: "Completed" },
+      cancelled: { variant: "destructive" as const, label: "Cancelled" }
+    };
+
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    
+    return (
+      <Badge variant={config.variant}>
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const getRoleBadge = (role: string) => {
+    const roleConfig = {
+      client: { variant: "secondary" as const, label: "Client" },
+      staff: { variant: "default" as const, label: "Staff" },
+      admin: { variant: "destructive" as const, label: "Admin" }
+    };
+
+    const config = roleConfig[role as keyof typeof roleConfig] || roleConfig.client;
+    
+    return (
+      <Badge variant={config.variant}>
+        {config.label}
+      </Badge>
+    );
+  };
+
+  if (isLoading || loading) {
+    return (
+      <div className="min-h-screen bg-luxury-cream">
+        <Header />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-luxury-gold"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-luxury-cream">
+      <Header />
+      
+      <main className="pt-24 pb-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8">
+            <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
+              Admin Dashboard
+            </h1>
+            <p className="font-inter text-luxury-black/70">
+              Manage users, appointments, and system settings
+            </p>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <Card className="card-luxury">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
+                  <Users className="h-5 w-5 mr-2 text-luxury-gold" />
+                  Total Clients
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-playfair font-bold text-luxury-black">
+                  {stats.totalClients}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="card-luxury">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
+                  <Calendar className="h-5 w-5 mr-2 text-luxury-gold" />
+                  Total Bookings
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-playfair font-bold text-luxury-black">
+                  {stats.totalBookings}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="card-luxury">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
+                  <Trophy className="h-5 w-5 mr-2 text-luxury-gold" />
+                  Total Points
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-playfair font-bold text-luxury-black">
+                  {stats.totalLoyaltyPoints.toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="card-luxury">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
+                  <DollarSign className="h-5 w-5 mr-2 text-luxury-gold" />
+                  Monthly Revenue
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-playfair font-bold text-luxury-black">
+                  ₵{stats.monthlyRevenue}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Main Content Tabs */}
+          <Tabs defaultValue="users" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="users">Users</TabsTrigger>
+              <TabsTrigger value="appointments">Appointments</TabsTrigger>
+              <TabsTrigger value="settings">Settings</TabsTrigger>
+            </TabsList>
+
+            {/* Users Tab */}
+            <TabsContent value="users">
+              <Card className="card-luxury">
+                <CardHeader>
+                  <CardTitle className="font-playfair text-luxury-black">User Management</CardTitle>
+                  <CardDescription className="font-inter">
+                    Manage user roles and view loyalty points
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Loyalty Points</TableHead>
+                          <TableHead>Joined</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {users.map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell className="font-medium">
+                              {user.full_name}
+                            </TableCell>
+                            <TableCell>
+                              {getRoleBadge(user.role)}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center">
+                                <Trophy className="h-4 w-4 mr-1 text-luxury-gold" />
+                                {user.loyalty_points}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {new Date(user.created_at).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell>
+                              <Select
+                                value={user.role}
+                                onValueChange={(newRole) => updateUserRole(user.user_id, newRole)}
+                              >
+                                <SelectTrigger className="w-24">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="client">Client</SelectItem>
+                                  <SelectItem value="staff">Staff</SelectItem>
+                                  <SelectItem value="admin">Admin</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Appointments Tab */}
+            <TabsContent value="appointments">
+              <Card className="card-luxury">
+                <CardHeader>
+                  <CardTitle className="font-playfair text-luxury-black">Appointment Management</CardTitle>
+                  <CardDescription className="font-inter">
+                    View and manage all appointments
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Client</TableHead>
+                          <TableHead>Service</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Time</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Price</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {appointments.map((appointment) => (
+                          <TableRow key={appointment.id}>
+                            <TableCell className="font-medium">
+                              {appointment.client?.full_name}
+                            </TableCell>
+                            <TableCell>
+                              <div>
+                                <div className="font-medium">{appointment.services.name}</div>
+                                <div className="text-sm text-luxury-black/70 capitalize">
+                                  {appointment.services.category}
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {new Date(appointment.appointment_date).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell>
+                              {appointment.appointment_time}
+                            </TableCell>
+                            <TableCell>
+                              {getStatusBadge(appointment.status)}
+                            </TableCell>
+                            <TableCell className="font-playfair font-semibold text-luxury-gold">
+                              ₵{appointment.price}
+                            </TableCell>
+                            <TableCell>
+                              <Select
+                                value={appointment.status}
+                                onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus)}
+                              >
+                                <SelectTrigger className="w-28">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pending">Pending</SelectItem>
+                                  <SelectItem value="confirmed">Confirmed</SelectItem>
+                                  <SelectItem value="completed">Completed</SelectItem>
+                                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Settings Tab */}
+            <TabsContent value="settings">
+              <Card className="card-luxury">
+                <CardHeader>
+                  <CardTitle className="font-playfair text-luxury-black">Loyalty Points Settings</CardTitle>
+                  <CardDescription className="font-inter">
+                    Configure loyalty points rates and rewards
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="loyalty-rate" className="font-inter font-medium">
+                        Points per 100 GHS spent
+                      </Label>
+                      <Input
+                        id="loyalty-rate"
+                        type="number"
+                        value={loyaltyRate}
+                        onChange={(e) => setLoyaltyRate(e.target.value)}
+                        min="1"
+                        max="50"
+                      />
+                      <p className="text-sm text-luxury-black/70 mt-1">
+                        How many points customers earn per 100 GHS spent
+                      </p>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="points-rate" className="font-inter font-medium">
+                        Points needed for 1 GHS discount
+                      </Label>
+                      <Input
+                        id="points-rate"
+                        type="number"
+                        value={pointsRate}
+                        onChange={(e) => setPointsRate(e.target.value)}
+                        min="1"
+                        max="100"
+                      />
+                      <p className="text-sm text-luxury-black/70 mt-1">
+                        How many points equal 1 GHS in discounts
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-luxury-gold/10 p-4 rounded-lg">
+                    <h4 className="font-playfair font-semibold text-luxury-black mb-2">Preview</h4>
+                    <div className="space-y-1 text-sm font-inter text-luxury-black/70">
+                      <p>• Customer spending ₵100 will earn {loyaltyRate} points</p>
+                      <p>• {pointsRate} points can be redeemed for ₵1 discount</p>
+                      <p>• Effective discount rate: {((parseInt(loyaltyRate) / parseInt(pointsRate)) * 100).toFixed(1)}%</p>
+                    </div>
+                  </div>
+
+                  <Button onClick={updateSettings} className="btn-luxury">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Update Settings
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default Admin;
