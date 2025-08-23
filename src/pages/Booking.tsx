@@ -1,127 +1,12 @@
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Calendar, Clock, User, Phone, Mail, Sparkles } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Calendar, User, Phone, Mail, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import Header from "@/components/Header";
-import SupabaseBookingForm from "@/components/SupabaseBookingForm";
+import TwoStepBookingForm from "@/components/TwoStepBookingForm";
 
 const Booking = () => {
   const { profile, isSignedIn } = useAuth();
-  const { toast } = useToast();
-
-  const services = [
-    { value: "makeup", label: "Professional Makeup", price: "₵150 - ₵300" },
-    { value: "lashes", label: "Lash Extensions", price: "₵200 - ₵400" },
-    { value: "nails", label: "Nail Artistry", price: "₵80 - ₵200" },
-    { value: "hair", label: "Hair Braiding", price: "₵120 - ₵350" }
-  ];
-
-  const serviceOptions = {
-    makeup: {
-      "Bridal Makeup": [
-        { name: "Classic Bridal", price: "₵300" },
-        { name: "Glamour Bridal", price: "₵400" },
-        { name: "Traditional Bridal", price: "₵350" }
-      ],
-      "Party Makeup": [
-        { name: "Birthday Party", price: "₵200" },
-        { name: "Evening Glam", price: "₵250" },
-        { name: "Cocktail Look", price: "₵220" }
-      ],
-      "Photoshoot Makeup": [
-        { name: "Editorial", price: "₵300" },
-        { name: "Portrait", price: "₵250" },
-        { name: "Fashion", price: "₵350" }
-      ],
-      "Everyday Makeup": [
-        { name: "Natural Look", price: "₵150" },
-        { name: "Office Ready", price: "₵180" },
-        { name: "Date Night", price: "₵200" }
-      ]
-    },
-    lashes: {
-      "Classic Lashes": [
-        { name: "Natural Classic", price: "₵200" },
-        { name: "Dramatic Classic", price: "₵250" }
-      ],
-      "Volume Lashes": [
-        { name: "Russian Volume", price: "₵350" },
-        { name: "Mega Volume", price: "₵400" }
-      ],
-      "Hybrid Lashes": [
-        { name: "Classic + Volume Mix", price: "₵300" }
-      ],
-      "Lash Maintenance": [
-        { name: "Fill-in Service", price: "₵120" },
-        { name: "Lash Removal", price: "₵80" }
-      ]
-    },
-    nails: {
-      "Manicure": [
-        { name: "Classic Manicure", price: "₵80" },
-        { name: "Gel Manicure", price: "₵120" },
-        { name: "French Manicure", price: "₵100" }
-      ],
-      "Nail Art": [
-        { name: "Simple Nail Art", price: "₵150" },
-        { name: "Complex Designs", price: "₵200" },
-        { name: "3D Nail Art", price: "₵250" }
-      ],
-      "Pedicure": [
-        { name: "Classic Pedicure", price: "₵100" },
-        { name: "Spa Pedicure", price: "₵150" }
-      ],
-      "Extensions": [
-        { name: "Acrylic Extensions", price: "₵180" },
-        { name: "Gel Extensions", price: "₵200" }
-      ]
-    },
-    hair: {
-      "Braiding Styles": [
-        { name: "Box Braids", price: "₵200" },
-        { name: "Knotless Braids", price: "₵250" },
-        { name: "Fulani Braids", price: "₵220" },
-        { name: "Ghana Braids", price: "₵180" }
-      ],
-      "Protective Styles": [
-        { name: "Twist Outs", price: "₵150" },
-        { name: "Bantu Knots", price: "₵120" },
-        { name: "Cornrows", price: "₵120" }
-      ],
-      "Natural Hair Care": [
-        { name: "Wash & Style", price: "₵100" },
-        { name: "Deep Conditioning", price: "₵80" },
-        { name: "Trim & Style", price: "₵120" }
-      ],
-      "Special Occasions": [
-        { name: "Bridal Hair", price: "₵350" },
-        { name: "Party Updo", price: "₵200" },
-        { name: "Formal Styling", price: "₵180" }
-      ]
-    }
-  };
-
-  // Remove unused code since booking form is now handled by SupabaseBookingForm
-
-  const timeSlots = [
-    "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
-    "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM"
-  ];
-
-  const handleBooking = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: "Booking Confirmed! ✨",
-      description: "Your appointment has been scheduled. We'll send you a confirmation email shortly.",
-    });
-  };
 
   return (
     <div className="min-h-screen bg-luxury-cream">
@@ -138,23 +23,23 @@ const Booking = () => {
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
               {/* Booking Form */}
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-3">
                 <Card className="card-luxury animate-fade-in-left">
                   <CardHeader>
                     <CardTitle className="font-playfair text-2xl text-luxury-black flex items-center">
                       <Calendar className="mr-3 h-6 w-6 text-luxury-gold" />
-                      Appointment Details
+                      Book Your Luxury Experience
                     </CardTitle>
                     <CardDescription className="font-inter">
-                      Fill in your details to book your perfect beauty session
+                      Choose your service and schedule your appointment in just a few steps
                     </CardDescription>
                   </CardHeader>
                   
                   <CardContent>
-                    <SupabaseBookingForm />
+                    <TwoStepBookingForm />
                   </CardContent>
                 </Card>
               </div>

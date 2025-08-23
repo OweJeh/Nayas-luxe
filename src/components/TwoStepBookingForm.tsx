@@ -1,0 +1,534 @@
+import { useState, useEffect } from "react";
+import { useParams, Navigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Calendar, 
+  Clock, 
+  Sparkles, 
+  CheckCircle, 
+  ArrowLeft, 
+  ArrowRight, 
+  Palette,
+  Eye,
+  Scissors,
+  Droplet,
+  Heart
+} from "lucide-react";
+import { useAuth } from "@/contexts/SupabaseAuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+interface Service {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  price_min: number;
+  price_max: number;
+  duration_minutes: number;
+}
+
+interface ServiceCategory {
+  name: string;
+  displayName: string;
+  icon: React.ComponentType<any>;
+  color: string;
+  description: string;
+}
+
+const TwoStepBookingForm = () => {
+  const { user, profile, isSignedIn } = useAuth();
+  const { toast } = useToast();
+  const { service: routeService } = useParams();
+  
+  const [step, setStep] = useState(1);
+  const [services, setServices] = useState<Service[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedService, setSelectedService] = useState<string>("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedTime, setSelectedTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingServices, setLoadingServices] = useState(true);
+
+  // Redirect to auth if not signed in
+  if (!isSignedIn) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  const categories: ServiceCategory[] = [
+    {
+      name: "makeup",
+      displayName: "Makeup Artistry",
+      icon: Palette,
+      color: "from-pink-400 to-rose-500",
+      description: "Professional makeup for all occasions"
+    },
+    {
+      name: "lashes",
+      displayName: "Lash Extensions",
+      icon: Eye,
+      color: "from-purple-400 to-pink-500",
+      description: "Beautiful lash enhancements and treatments"
+    },
+    {
+      name: "nails",
+      displayName: "Nail Artistry",
+      icon: Sparkles,
+      color: "from-luxury-gold to-yellow-500",
+      description: "Stunning nail art and manicures"
+    },
+    {
+      name: "hair",
+      displayName: "Hair Styling",
+      icon: Scissors,
+      color: "from-blue-400 to-indigo-500",
+      description: "Expert hair braiding and styling"
+    },
+    {
+      name: "skincare",
+      displayName: "Skincare & Spa",
+      icon: Droplet,
+      color: "from-green-400 to-emerald-500",
+      description: "Rejuvenating skincare treatments"
+    },
+    {
+      name: "spa",
+      displayName: "Wellness & Spa",
+      icon: Heart,
+      color: "from-teal-400 to-cyan-500",
+      description: "Relaxing spa and wellness services"
+    }
+  ];
+
+  const timeSlots = [
+    "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
+    "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM"
+  ];
+
+  const fetchServices = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .eq('is_active', true)
+        .order('category', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching services:', error);
+        return;
+      }
+
+      setServices(data || []);
+
+      // Auto-select category based on route parameter
+      if (routeService) {
+        const categoryMap: Record<string, string> = {
+          'makeup': 'makeup',
+          'lashes': 'lashes', 
+          'nails': 'nails',
+          'hair': 'hair',
+          'skincare': 'skincare',
+          'spa': 'spa'
+        };
+
+        const mappedCategory = categoryMap[routeService];
+        if (mappedCategory && categories.find(c => c.name === mappedCategory)) {
+          setSelectedCategory(mappedCategory);
+          setStep(2); // Jump to step 2 if category is pre-selected
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching services:', error);
+    } finally {
+      setLoadingServices(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchServices();
+  }, [routeService]);
+
+  const handleCategorySelect = (categoryName: string) => {
+    setSelectedCategory(categoryName);
+    setSelectedService(""); // Reset service selection
+    setStep(2);
+  };
+
+  const handleBackToCategories = () => {
+    setStep(1);
+    setSelectedService("");
+  };
+
+  const handleBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user || !profile) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to book an appointment.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!selectedService || !selectedDate || !selectedTime) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const service = services.find(s => s.id === selectedService);
+      if (!service) {
+        throw new Error("Service not found");
+      }
+
+      const { error } = await supabase
+        .from('appointments')
+        .insert({
+          client_id: user.id,
+          service_id: selectedService,
+          appointment_date: selectedDate,
+          appointment_time: selectedTime,
+          price: service.price_min,
+          notes: notes || null,
+          status: 'pending'
+        });
+
+      if (error) {
+        console.error('Error creating appointment:', error);
+        toast({
+          title: "Booking Failed",
+          description: error.message || "Failed to create appointment. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Booking Confirmed! ✨",
+        description: "Your appointment has been scheduled. We'll contact you with confirmation details.",
+      });
+
+      // Reset form
+      setSelectedCategory("");
+      setSelectedService("");
+      setSelectedDate("");
+      setSelectedTime("");
+      setNotes("");
+      setStep(1);
+
+      // Redirect to dashboard after short delay
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 2000);
+
+    } catch (error) {
+      console.error('Error creating appointment:', error);
+      toast({
+        title: "Booking Failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const categoryServices = services.filter(service => service.category === selectedCategory);
+  const selectedServiceData = services.find(s => s.id === selectedService);
+  const selectedCategoryData = categories.find(c => c.name === selectedCategory);
+
+  if (loadingServices) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-luxury-gold"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Step Indicator */}
+      <div className="flex items-center justify-center mb-8">
+        <div className="flex items-center space-x-4">
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+            step >= 1 ? 'bg-luxury-gold text-luxury-black' : 'bg-luxury-gold/20 text-luxury-black/50'
+          }`}>
+            1
+          </div>
+          <div className={`h-1 w-16 ${step >= 2 ? 'bg-luxury-gold' : 'bg-luxury-gold/20'}`}></div>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+            step >= 2 ? 'bg-luxury-gold text-luxury-black' : 'bg-luxury-gold/20 text-luxury-black/50'
+          }`}>
+            2
+          </div>
+          <div className={`h-1 w-16 ${step >= 3 ? 'bg-luxury-gold' : 'bg-luxury-gold/20'}`}></div>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+            step >= 3 ? 'bg-luxury-gold text-luxury-black' : 'bg-luxury-gold/20 text-luxury-black/50'
+          }`}>
+            3
+          </div>
+        </div>
+      </div>
+
+      {step === 1 && (
+        <div>
+          <div className="text-center mb-8">
+            <h2 className="font-playfair text-3xl font-bold text-luxury-black mb-2">
+              Choose Your Service Category
+            </h2>
+            <p className="font-inter text-luxury-black/70">
+              Select the type of beauty service you'd like to book
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {categories.map((category) => {
+              const IconComponent = category.icon;
+              const hasServices = services.some(service => service.category === category.name);
+              
+              return (
+                <Card 
+                  key={category.name}
+                  className={`card-luxury cursor-pointer transition-all duration-300 hover-lift ${
+                    hasServices ? 'hover:border-luxury-gold' : 'opacity-50 cursor-not-allowed'
+                  }`}
+                  onClick={() => hasServices && handleCategorySelect(category.name)}
+                >
+                  <CardHeader className="text-center">
+                    <div className={`w-16 h-16 mx-auto rounded-full bg-gradient-to-r ${category.color} flex items-center justify-center mb-4`}>
+                      <IconComponent className="h-8 w-8 text-white" />
+                    </div>
+                    <CardTitle className="font-playfair text-luxury-black">
+                      {category.displayName}
+                    </CardTitle>
+                    <CardDescription className="font-inter">
+                      {category.description}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="text-center">
+                    <Badge variant="secondary" className="bg-luxury-gold/10 text-luxury-black">
+                      {services.filter(s => s.category === category.name).length} services
+                    </Badge>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {step === 2 && selectedCategoryData && (
+        <div>
+          <div className="flex items-center mb-6">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleBackToCategories}
+              className="mr-4"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Categories
+            </Button>
+            <div>
+              <h2 className="font-playfair text-2xl font-bold text-luxury-black">
+                {selectedCategoryData.displayName}
+              </h2>
+              <p className="font-inter text-luxury-black/70">
+                Choose your specific service
+              </p>
+            </div>
+          </div>
+
+          {categoryServices.length === 0 ? (
+            <Card className="card-luxury text-center p-8">
+              <p className="font-inter text-luxury-black/70 mb-4">
+                No services available in this category yet.
+              </p>
+              <Button onClick={handleBackToCategories} className="btn-luxury">
+                Choose Different Category
+              </Button>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {categoryServices.map((service) => (
+                <Card 
+                  key={service.id}
+                  className={`card-luxury cursor-pointer transition-all duration-300 hover-lift ${
+                    selectedService === service.id ? 'border-luxury-gold bg-luxury-gold/5' : 'hover:border-luxury-gold'
+                  }`}
+                  onClick={() => {
+                    setSelectedService(service.id);
+                    setStep(3);
+                  }}
+                >
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="font-playfair text-luxury-black text-lg">
+                          {service.name}
+                        </CardTitle>
+                        <CardDescription className="font-inter">
+                          {service.description}
+                        </CardDescription>
+                      </div>
+                      <Badge variant="outline" className="ml-4">
+                        {service.duration_minutes} mins
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex justify-between items-center">
+                      <div className="text-luxury-gold font-playfair font-semibold text-xl">
+                        ₵{service.price_min}
+                        {service.price_min !== service.price_max && ` - ₵${service.price_max}`}
+                      </div>
+                      <Button variant="outline" size="sm">
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {step === 3 && selectedServiceData && (
+        <form onSubmit={handleBooking} className="space-y-6">
+          <div className="flex items-center mb-6">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setStep(2)}
+              className="mr-4"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Services
+            </Button>
+            <div>
+              <h2 className="font-playfair text-2xl font-bold text-luxury-black">
+                Book Your Appointment
+              </h2>
+              <p className="font-inter text-luxury-black/70">
+                {selectedServiceData.name} - {selectedCategoryData?.displayName}
+              </p>
+            </div>
+          </div>
+
+          {/* Service Summary */}
+          <Card className="bg-luxury-gold/10 border-luxury-gold/20">
+            <CardHeader className="pb-3">
+              <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
+                <CheckCircle className="h-5 w-5 mr-2 text-luxury-gold" />
+                Selected Service
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between">
+                <span className="font-inter text-luxury-black">Service:</span>
+                <span className="font-inter font-medium text-luxury-black">{selectedServiceData.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-inter text-luxury-black">Price:</span>
+                <span className="font-playfair font-semibold text-luxury-gold">
+                  ₵{selectedServiceData.price_min}
+                  {selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-inter text-luxury-black">Duration:</span>
+                <span className="font-inter text-luxury-black">{selectedServiceData.duration_minutes} minutes</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Date and Time Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="date" className="font-inter font-medium">Preferred Date</Label>
+              <Input 
+                id="date" 
+                type="date" 
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                min={new Date().toISOString().split('T')[0]}
+                required 
+                className="bg-luxury-cream border-luxury-gold/30"
+              />
+            </div>
+            <div>
+              <Label className="font-inter font-medium">Preferred Time</Label>
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                {timeSlots.map((time) => (
+                  <Button
+                    key={time}
+                    type="button"
+                    variant={selectedTime === time ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedTime(time)}
+                    className={selectedTime === time ? "btn-luxury" : ""}
+                  >
+                    {time}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Special Requests */}
+          <div>
+            <Label htmlFor="notes" className="font-inter font-medium">Special Requests (Optional)</Label>
+            <Textarea 
+              id="notes" 
+              placeholder="Any specific requirements or preferences..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="bg-luxury-cream border-luxury-gold/30"
+            />
+          </div>
+
+          <Button 
+            type="submit" 
+            className="w-full btn-luxury text-lg py-6" 
+            disabled={isSubmitting || !selectedDate || !selectedTime}
+          >
+            {isSubmitting ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                Booking...
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-5 w-5" />
+                Confirm Booking
+              </>
+            )}
+          </Button>
+
+          {profile && (
+            <div className="text-center text-sm font-inter text-luxury-black/70">
+              You'll earn loyalty points when your appointment is completed!
+            </div>
+          )}
+        </form>
+      )}
+    </div>
+  );
+};
+
+export default TwoStepBookingForm;

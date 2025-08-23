@@ -2,14 +2,12 @@ import { useState } from "react";
 import { Menu, X, Star, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
-import SignInDialog from "@/components/SignInDialog";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/SupabaseAuthContext";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSignInOpen, setIsSignInOpen] = useState(false);
   const location = useLocation();
-  const { user, isSignedIn, signOut } = useAuth();
+  const { user, profile, isSignedIn, signOut } = useAuth();
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -57,11 +55,21 @@ const Header = () => {
               <>
                 <div className="flex items-center space-x-2 text-luxury-gold">
                   <Star className="h-4 w-4 fill-current" />
-                  <span className="font-inter text-sm font-medium">{user?.loyaltyPoints} Points</span>
+                  <span className="font-inter text-sm font-medium">{profile?.loyalty_points || 0} Points</span>
                 </div>
                 <span className="font-inter text-sm text-luxury-black">
-                  Welcome, {user?.name}
+                  Welcome, {profile?.full_name?.split(' ')[0]}
                 </span>
+                <Link to="/dashboard">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black mr-2"
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    My Account
+                  </Button>
+                </Link>
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -78,15 +86,16 @@ const Header = () => {
                   <Star className="h-4 w-4 fill-current" />
                   <span className="font-inter text-sm font-medium">Sign in for points</span>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
-                  onClick={() => setIsSignInOpen(true)}
-                >
-                  <User className="h-4 w-4 mr-2" />
-                  Sign In
-                </Button>
+                <Link to="/auth">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-luxury-gold/20 hover:border-luxury-gold hover:bg-luxury-gold hover:text-luxury-black"
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    Sign In / Register
+                  </Button>
+                </Link>
               </>
             )}
           </div>
@@ -128,22 +137,35 @@ const Header = () => {
                       <div className="flex flex-col space-y-1">
                         <div className="flex items-center space-x-2 text-luxury-gold">
                           <Star className="h-4 w-4 fill-current" />
-                          <span className="text-sm font-medium">{user?.loyaltyPoints} Points</span>
+                          <span className="text-sm font-medium">{profile?.loyalty_points || 0} Points</span>
                         </div>
                         <span className="text-xs text-luxury-black/70">
-                          Welcome, {user?.name}
+                          Welcome, {profile?.full_name?.split(' ')[0]}
                         </span>
                       </div>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => {
-                          signOut();
-                          setIsMenuOpen(false);
-                        }}
-                      >
-                        Sign Out
-                      </Button>
+                      <div className="flex flex-col space-y-2">
+                        <Link to="/dashboard" onClick={() => setIsMenuOpen(false)}>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="w-full"
+                          >
+                            <User className="h-4 w-4 mr-2" />
+                            My Account
+                          </Button>
+                        </Link>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => {
+                            signOut();
+                            setIsMenuOpen(false);
+                          }}
+                        >
+                          <LogOut className="h-4 w-4 mr-2" />
+                          Sign Out
+                        </Button>
+                      </div>
                     </>
                   ) : (
                     <>
@@ -151,16 +173,15 @@ const Header = () => {
                         <Star className="h-4 w-4 fill-current" />
                         <span className="text-sm font-medium">Sign in for points</span>
                       </div>
-                      <Button 
-                        size="sm" 
-                        variant="luxury"
-                        onClick={() => {
-                          setIsSignInOpen(true);
-                          setIsMenuOpen(false);
-                        }}
-                      >
-                        Sign In
-                      </Button>
+                      <Link to="/auth" onClick={() => setIsMenuOpen(false)}>
+                        <Button 
+                          size="sm" 
+                          className="btn-luxury w-full"
+                        >
+                          <User className="h-4 w-4 mr-2" />
+                          Sign In / Register
+                        </Button>
+                      </Link>
                     </>
                   )}
                 </div>
@@ -170,10 +191,6 @@ const Header = () => {
         )}
       </div>
 
-      <SignInDialog 
-        open={isSignInOpen} 
-        onOpenChange={setIsSignInOpen} 
-      />
     </header>
   );
 };
