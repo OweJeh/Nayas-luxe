@@ -437,7 +437,7 @@ const Admin = () => {
                             <TableCell>
                               <Select
                                 value={user.role}
-                                onValueChange={(newRole) => updateUserRole(user.user_id, newRole)}
+                                onValueChange={(newRole) => updateUserRole(user.user_id, newRole as 'client' | 'staff' | 'admin')}
                               >
                                 <SelectTrigger className="w-24">
                                   <SelectValue />
@@ -510,7 +510,7 @@ const Admin = () => {
                             <TableCell>
                               <Select
                                 value={appointment.status}
-                                onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus)}
+                                onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus as 'pending' | 'confirmed' | 'completed' | 'cancelled')}
                               >
                                 <SelectTrigger className="w-28">
                                   <SelectValue />
