@@ -89,10 +89,12 @@ const Admin = () => {
           appointment_time,
           status,
           price,
-          client:profiles!appointments_client_id_fkey (
+          client_id,
+          service_id,
+          profiles!appointments_client_id_fkey (
             full_name
           ),
-          services (
+          services!appointments_service_id_fkey (
             name,
             category
           )
