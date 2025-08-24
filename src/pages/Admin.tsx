@@ -89,8 +89,6 @@ const Admin = () => {
           appointment_time,
           status,
           price,
-          client_id,
-          service_id,
           profiles!appointments_client_id_fkey (
             full_name
           ),
@@ -106,7 +104,18 @@ const Admin = () => {
         return;
       }
 
-      setAppointments(data || []);
+      // Transform the data to match the expected interface
+      const transformedData = data?.map(item => ({
+        id: item.id,
+        appointment_date: item.appointment_date,
+        appointment_time: item.appointment_time,
+        status: item.status,
+        price: item.price,
+        client: item.profiles,
+        services: item.services
+      })) || [];
+
+      setAppointments(transformedData);
     } catch (error) {
       console.error('Error fetching appointments:', error);
     }
