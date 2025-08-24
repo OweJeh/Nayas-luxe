@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/SupabaseAuthContext";
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
-  const { user, profile, isSignedIn, signOut } = useAuth();
+  const { user, profile, isSignedIn, isAdmin, signOut } = useAuth();
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -70,6 +70,17 @@ const Header = () => {
                     My Account
                   </Button>
                 </Link>
+                {isAdmin && (
+                  <Link to="/admin">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="border-red-500/20 hover:border-red-500 hover:bg-red-500 hover:text-white mr-2"
+                    >
+                      Admin
+                    </Button>
+                  </Link>
+                )}
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -154,6 +165,17 @@ const Header = () => {
                             My Account
                           </Button>
                         </Link>
+                        {isAdmin && (
+                          <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              className="w-full border-red-500/20 hover:border-red-500 hover:bg-red-500 hover:text-white"
+                            >
+                              Admin
+                            </Button>
+                          </Link>
+                        )}
                         <Button 
                           size="sm" 
                           variant="outline"
