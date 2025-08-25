@@ -20,6 +20,7 @@ interface AuthContextType {
   profile: Profile | null;
   isSignedIn: boolean;
   isAdmin: boolean;
+  isStaff: boolean;
   isLoading: boolean;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error?: any }>;
   signIn: (email: string, password: string) => Promise<{ error?: any }>;
@@ -227,6 +228,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     profile,
     isSignedIn: !!user,
     isAdmin: profile?.role === 'admin',
+    isStaff: profile?.role === 'staff' || profile?.role === 'admin',
     isLoading,
     signUp,
     signIn,

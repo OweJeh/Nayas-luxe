@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import ApprenticeshipManager from "@/components/ApprenticeshipManager";
 
 interface Profile {
   id: string;
@@ -52,7 +53,7 @@ const Admin = () => {
     totalLoyaltyPoints: 0,
     monthlyRevenue: 0
   });
-  const [loyaltyRate, setLoyaltyRate] = useState("10");
+  const [loyaltyRate, setLoyaltyRate] = useState("50");
   const [pointsRate, setPointsRate] = useState("10");
   const [loading, setLoading] = useState(true);
 
@@ -123,10 +124,10 @@ const Admin = () => {
 
   const fetchSettings = async () => {
     try {
-      const { data, error } = await supabase
-        .from('settings')
-        .select('key, value')
-        .in('key', ['loyalty_points_rate', 'points_to_currency_rate']);
+    const { data, error } = await supabase
+      .from('settings')
+      .select('key, value')
+      .in('key', ['points_per_booking', 'points_to_currency_rate']);
 
       if (error) {
         console.error('Error fetching settings:', error);
@@ -138,7 +139,7 @@ const Admin = () => {
         return acc;
       }, {} as Record<string, string>) || {};
 
-      setLoyaltyRate(settingsMap.loyalty_points_rate || "10");
+      setLoyaltyRate(settingsMap.points_per_booking || "50");
       setPointsRate(settingsMap.points_to_currency_rate || "10");
     } catch (error) {
       console.error('Error fetching settings:', error);
@@ -246,7 +247,7 @@ const Admin = () => {
   const updateSettings = async () => {
     try {
       const updates = [
-        { key: 'loyalty_points_rate', value: loyaltyRate },
+        { key: 'points_per_booking', value: loyaltyRate },
         { key: 'points_to_currency_rate', value: pointsRate }
       ];
 
@@ -400,9 +401,10 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="users" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="appointments">Appointments</TabsTrigger>
+              <TabsTrigger value="apprenticeships">Apprenticeships</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
 
@@ -543,6 +545,11 @@ const Admin = () => {
               </Card>
             </TabsContent>
 
+            {/* Apprenticeships Tab */}
+            <TabsContent value="apprenticeships">
+              <ApprenticeshipManager />
+            </TabsContent>
+
             {/* Settings Tab */}
             <TabsContent value="settings">
               <Card className="card-luxury">
@@ -556,7 +563,7 @@ const Admin = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <Label htmlFor="loyalty-rate" className="font-inter font-medium">
-                        Points per 100 GHS spent
+                        Points per booking
                       </Label>
                       <Input
                         id="loyalty-rate"
@@ -564,10 +571,10 @@ const Admin = () => {
                         value={loyaltyRate}
                         onChange={(e) => setLoyaltyRate(e.target.value)}
                         min="1"
-                        max="50"
+                        max="100"
                       />
                       <p className="text-sm text-luxury-black/70 mt-1">
-                        How many points customers earn per 100 GHS spent
+                        How many points customers earn per completed booking
                       </p>
                     </div>
 
@@ -592,9 +599,9 @@ const Admin = () => {
                   <div className="bg-luxury-gold/10 p-4 rounded-lg">
                     <h4 className="font-playfair font-semibold text-luxury-black mb-2">Preview</h4>
                     <div className="space-y-1 text-sm font-inter text-luxury-black/70">
-                      <p>• Customer spending ₵100 will earn {loyaltyRate} points</p>
+                      <p>• Customer completing a booking will earn {loyaltyRate} points</p>
                       <p>• {pointsRate} points can be redeemed for ₵1 discount</p>
-                      <p>• Effective discount rate: {((parseInt(loyaltyRate) / parseInt(pointsRate)) * 100).toFixed(1)}%</p>
+                      <p>• Effective reward rate: {((parseInt(loyaltyRate) / parseInt(pointsRate)) * 100).toFixed(1)}%</p>
                     </div>
                   </div>
 
