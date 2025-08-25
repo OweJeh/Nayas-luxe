@@ -78,8 +78,118 @@ export type Database = {
           },
         ]
       }
+      apprenticeship_applications: {
+        Row: {
+          applicant_id: string
+          applied_at: string
+          apprenticeship_id: string
+          email: string
+          experience_level: string
+          full_name: string
+          id: string
+          motivation_letter: string | null
+          notes: string | null
+          phone: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: {
+          applicant_id: string
+          applied_at?: string
+          apprenticeship_id: string
+          email: string
+          experience_level: string
+          full_name: string
+          id?: string
+          motivation_letter?: string | null
+          notes?: string | null
+          phone?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          applicant_id?: string
+          applied_at?: string
+          apprenticeship_id?: string
+          email?: string
+          experience_level?: string
+          full_name?: string
+          id?: string
+          motivation_letter?: string | null
+          notes?: string | null
+          phone?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apprenticeship_applications_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "apprenticeship_applications_apprenticeship_id_fkey"
+            columns: ["apprenticeship_id"]
+            isOneToOne: false
+            referencedRelation: "apprenticeships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apprenticeship_applications_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      apprenticeships: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration_weeks: number
+          id: string
+          is_active: boolean
+          max_capacity: number
+          price: number
+          requirements: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration_weeks?: number
+          id?: string
+          is_active?: boolean
+          max_capacity?: number
+          price: number
+          requirements?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration_weeks?: number
+          id?: string
+          is_active?: boolean
+          max_capacity?: number
+          price?: number
+          requirements?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          birthday: string | null
           created_at: string
           full_name: string
           id: string
@@ -90,6 +200,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          birthday?: string | null
           created_at?: string
           full_name: string
           id?: string
@@ -100,6 +211,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          birthday?: string | null
           created_at?: string
           full_name?: string
           id?: string
