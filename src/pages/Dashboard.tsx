@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, Clock, MapPin, Phone, Star, Trophy } from "lucide-react";
+import { Calendar, Clock, MapPin, Phone, Star, Trophy, Gift } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -220,6 +220,57 @@ const Dashboard = () => {
                     <Phone className="h-4 w-4 mr-2" />
                     Contact Us
                   </Button>
+                </CardContent>
+              </Card>
+
+              {/* Loyalty Points Redemption */}
+              <Card className="card-luxury">
+                <CardHeader>
+                  <CardTitle className="font-playfair text-luxury-black flex items-center">
+                    <Trophy className="h-5 w-5 mr-2 text-luxury-gold" />
+                    Redeem Points
+                  </CardTitle>
+                  <CardDescription className="font-inter">
+                    Use your loyalty points for rewards
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="bg-luxury-gold/10 p-3 rounded-lg">
+                      <p className="text-sm font-inter text-luxury-black/70">
+                        Available: <span className="font-semibold text-luxury-gold">{profile?.loyalty_points || 0} points</span>
+                      </p>
+                    </div>
+                    <Button 
+                      className="w-full btn-luxury" 
+                      onClick={() => {
+                        if ((profile?.loyalty_points || 0) >= 50) {
+                          // Simple redemption - deduct 50 points for ₵5 discount
+                          supabase
+                            .from('profiles')
+                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 50 })
+                            .eq('user_id', user?.id)
+                            .then(() => {
+                              toast({
+                                title: "Points Redeemed! 🎉",
+                                description: "₵5 discount credited! Contact us to use it.",
+                              });
+                              window.location.reload();
+                            });
+                        } else {
+                          toast({
+                            title: "Insufficient Points",
+                            description: "You need 50 points for ₵5 discount",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      disabled={(profile?.loyalty_points || 0) < 50}
+                    >
+                      <Gift className="h-4 w-4 mr-2" />
+                      Redeem 50 pts → ₵5 off
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             </div>

@@ -139,8 +139,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       toast({
         title: "Welcome to Naya's Luxe! ✨",
-        description: "Please check your email to verify your account."
+        description: "Account created successfully! Welcome aboard."
       });
+
+      // Redirect to homepage after successful signup
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 1000);
 
       return {};
     } catch (error) {

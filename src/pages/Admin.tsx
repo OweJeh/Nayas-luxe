@@ -14,6 +14,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
 import ApprenticeshipManager from "@/components/ApprenticeshipManager";
+import ServicesManager from "@/components/ServicesManager";
+import LoyaltyGiftManager from "@/components/LoyaltyGiftManager";
+import ApplicationsTable from "@/components/ApplicationsTable";
 
 interface Profile {
   id: string;
@@ -401,9 +404,10 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="users" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="appointments">Appointments</TabsTrigger>
+              <TabsTrigger value="services">Services</TabsTrigger>
               <TabsTrigger value="apprenticeships">Apprenticeships</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
@@ -545,72 +549,96 @@ const Admin = () => {
               </Card>
             </TabsContent>
 
+            {/* Services Tab */}
+            <TabsContent value="services">
+              <ServicesManager />
+            </TabsContent>
+
             {/* Apprenticeships Tab */}
             <TabsContent value="apprenticeships">
-              <ApprenticeshipManager />
+              <div className="space-y-6">
+                <ApprenticeshipManager />
+                
+                {/* Applications Section */}
+                <Card className="card-luxury">
+                  <CardHeader>
+                    <CardTitle className="font-playfair text-luxury-black">Apprenticeship Applications</CardTitle>
+                    <CardDescription className="font-inter">
+                      Review and manage incoming apprenticeship applications
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ApplicationsTable />
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
 
             {/* Settings Tab */}
             <TabsContent value="settings">
-              <Card className="card-luxury">
-                <CardHeader>
-                  <CardTitle className="font-playfair text-luxury-black">Loyalty Points Settings</CardTitle>
-                  <CardDescription className="font-inter">
-                    Configure loyalty points rates and rewards
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="loyalty-rate" className="font-inter font-medium">
-                        Points per booking
-                      </Label>
-                      <Input
-                        id="loyalty-rate"
-                        type="number"
-                        value={loyaltyRate}
-                        onChange={(e) => setLoyaltyRate(e.target.value)}
-                        min="1"
-                        max="100"
-                      />
-                      <p className="text-sm text-luxury-black/70 mt-1">
-                        How many points customers earn per completed booking
-                      </p>
+              <div className="space-y-6">
+                <Card className="card-luxury">
+                  <CardHeader>
+                    <CardTitle className="font-playfair text-luxury-black">Loyalty Points Settings</CardTitle>
+                    <CardDescription className="font-inter">
+                      Configure loyalty points rates and rewards
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <Label htmlFor="loyalty-rate" className="font-inter font-medium">
+                          Points per booking
+                        </Label>
+                        <Input
+                          id="loyalty-rate"
+                          type="number"
+                          value={loyaltyRate}
+                          onChange={(e) => setLoyaltyRate(e.target.value)}
+                          min="1"
+                          max="100"
+                        />
+                        <p className="text-sm text-luxury-black/70 mt-1">
+                          How many points customers earn per completed booking
+                        </p>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="points-rate" className="font-inter font-medium">
+                          Points needed for 1 GHS discount
+                        </Label>
+                        <Input
+                          id="points-rate"
+                          type="number"
+                          value={pointsRate}
+                          onChange={(e) => setPointsRate(e.target.value)}
+                          min="1"
+                          max="100"
+                        />
+                        <p className="text-sm text-luxury-black/70 mt-1">
+                          How many points equal 1 GHS in discounts
+                        </p>
+                      </div>
                     </div>
 
-                    <div>
-                      <Label htmlFor="points-rate" className="font-inter font-medium">
-                        Points needed for 1 GHS discount
-                      </Label>
-                      <Input
-                        id="points-rate"
-                        type="number"
-                        value={pointsRate}
-                        onChange={(e) => setPointsRate(e.target.value)}
-                        min="1"
-                        max="100"
-                      />
-                      <p className="text-sm text-luxury-black/70 mt-1">
-                        How many points equal 1 GHS in discounts
-                      </p>
+                    <div className="bg-luxury-gold/10 p-4 rounded-lg">
+                      <h4 className="font-playfair font-semibold text-luxury-black mb-2">Preview</h4>
+                      <div className="space-y-1 text-sm font-inter text-luxury-black/70">
+                        <p>• Customer completing a booking will earn {loyaltyRate} points</p>
+                        <p>• {pointsRate} points can be redeemed for ₵1 discount</p>
+                        <p>• Effective reward rate: {((parseInt(loyaltyRate) / parseInt(pointsRate)) * 100).toFixed(1)}%</p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="bg-luxury-gold/10 p-4 rounded-lg">
-                    <h4 className="font-playfair font-semibold text-luxury-black mb-2">Preview</h4>
-                    <div className="space-y-1 text-sm font-inter text-luxury-black/70">
-                      <p>• Customer completing a booking will earn {loyaltyRate} points</p>
-                      <p>• {pointsRate} points can be redeemed for ₵1 discount</p>
-                      <p>• Effective reward rate: {((parseInt(loyaltyRate) / parseInt(pointsRate)) * 100).toFixed(1)}%</p>
-                    </div>
-                  </div>
+                    <Button onClick={updateSettings} className="btn-luxury">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Update Settings
+                    </Button>
+                  </CardContent>
+                </Card>
 
-                  <Button onClick={updateSettings} className="btn-luxury">
-                    <Settings className="h-4 w-4 mr-2" />
-                    Update Settings
-                  </Button>
-                </CardContent>
-              </Card>
+                <LoyaltyGiftManager />
+              </div>
             </TabsContent>
           </Tabs>
         </div>

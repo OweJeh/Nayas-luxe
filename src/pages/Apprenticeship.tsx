@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import ApprenticeshipApplicationForm from "@/components/ApprenticeshipApplicationForm";
 
 interface Apprenticeship {
   id: string;
@@ -120,26 +121,10 @@ const Apprenticeship = () => {
                       </div>
                     )}
 
-                    <Button 
-                      onClick={() => {
-                        if (!isSignedIn) {
-                          toast({
-                            title: "Sign In Required",
-                            description: "Please sign in to apply for apprenticeships",
-                            variant: "destructive"
-                          });
-                          return;
-                        }
-                        toast({
-                          title: "Application Started",
-                          description: "Contact us to complete your application",
-                        });
-                      }}
-                      className="w-full btn-luxury"
-                    >
-                      <Star className="h-4 w-4 mr-2" />
-                      Apply Now
-                    </Button>
+                    <ApprenticeshipApplicationForm
+                      apprenticeshipId={course.id}
+                      apprenticeshipTitle={course.title}
+                    />
                   </CardContent>
                 </Card>
               ))}
