@@ -9,6 +9,8 @@ import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { PointsHistory } from "@/components/PointsHistory";
 
 interface Appointment {
   id: string;
@@ -155,12 +157,17 @@ const Dashboard = () => {
       <main className="pt-24 pb-16">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
-              Welcome back, {profile?.full_name?.split(' ')[0]}!
-            </h1>
-            <p className="font-inter text-luxury-black/70">
-              Manage your appointments and track your loyalty points
-            </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
+                  Welcome back, {profile?.full_name?.split(' ')[0]}!
+                </h1>
+                <p className="font-inter text-luxury-black/70">
+                  Manage your appointments and track your loyalty points
+                </p>
+              </div>
+              <NotificationCenter />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -245,19 +252,36 @@ const Dashboard = () => {
                     {/* ₵5 Discount */}
                     <Button 
                       className="w-full btn-luxury" 
-                      onClick={() => {
+                      onClick={async () => {
                         if ((profile?.loyalty_points || 0) >= 50) {
-                          supabase
-                            .from('profiles')
-                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 50 })
-                            .eq('user_id', user?.id)
-                            .then(() => {
-                              toast({
-                                title: "Points Redeemed! 🎉",
-                                description: "₵5 discount credited! Contact us to use it.",
+                          try {
+                            // Update points
+                            await supabase
+                              .from('profiles')
+                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 50 })
+                              .eq('user_id', user?.id);
+                            
+                            // Record redemption history
+                            await supabase
+                              .from('points_redemption_history')
+                              .insert({
+                                user_id: user?.id,
+                                points_redeemed: 50,
+                                reward_description: '₵5 Discount Voucher'
                               });
-                              window.location.reload();
+                            
+                            toast({
+                              title: "Points Redeemed! 🎉",
+                              description: "₵5 discount credited! Contact us to use it.",
                             });
+                            window.location.reload();
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: "Failed to redeem points. Please try again.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           toast({
                             title: "Insufficient Points",
@@ -276,19 +300,36 @@ const Dashboard = () => {
                     <Button 
                       variant="outline"
                       className="w-full" 
-                      onClick={() => {
+                      onClick={async () => {
                         if ((profile?.loyalty_points || 0) >= 100) {
-                          supabase
-                            .from('profiles')
-                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 100 })
-                            .eq('user_id', user?.id)
-                            .then(() => {
-                              toast({
-                                title: "Points Redeemed! 🎉",
-                                description: "₵10 discount credited! Contact us to use it.",
+                          try {
+                            // Update points
+                            await supabase
+                              .from('profiles')
+                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 100 })
+                              .eq('user_id', user?.id);
+                            
+                            // Record redemption history
+                            await supabase
+                              .from('points_redemption_history')
+                              .insert({
+                                user_id: user?.id,
+                                points_redeemed: 100,
+                                reward_description: '₵10 Discount Voucher'
                               });
-                              window.location.reload();
+                            
+                            toast({
+                              title: "Points Redeemed! 🎉",
+                              description: "₵10 discount credited! Contact us to use it.",
                             });
+                            window.location.reload();
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: "Failed to redeem points. Please try again.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           toast({
                             title: "Insufficient Points",
@@ -307,19 +348,36 @@ const Dashboard = () => {
                     <Button 
                       variant="outline"
                       className="w-full" 
-                      onClick={() => {
+                      onClick={async () => {
                         if ((profile?.loyalty_points || 0) >= 250) {
-                          supabase
-                            .from('profiles')
-                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 250 })
-                            .eq('user_id', user?.id)
-                            .then(() => {
-                              toast({
-                                title: "Points Redeemed! 🎉",
-                                description: "₵25 discount credited! Contact us to use it.",
+                          try {
+                            // Update points
+                            await supabase
+                              .from('profiles')
+                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 250 })
+                              .eq('user_id', user?.id);
+                            
+                            // Record redemption history
+                            await supabase
+                              .from('points_redemption_history')
+                              .insert({
+                                user_id: user?.id,
+                                points_redeemed: 250,
+                                reward_description: '₵25 Discount Voucher'
                               });
-                              window.location.reload();
+                            
+                            toast({
+                              title: "Points Redeemed! 🎉",
+                              description: "₵25 discount credited! Contact us to use it.",
                             });
+                            window.location.reload();
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: "Failed to redeem points. Please try again.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           toast({
                             title: "Insufficient Points",
@@ -338,19 +396,36 @@ const Dashboard = () => {
                     <Button 
                       variant="outline"
                       className="w-full" 
-                      onClick={() => {
+                      onClick={async () => {
                         if ((profile?.loyalty_points || 0) >= 500) {
-                          supabase
-                            .from('profiles')
-                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 500 })
-                            .eq('user_id', user?.id)
-                            .then(() => {
-                              toast({
-                                title: "Points Redeemed! 🎉",
-                                description: "Free basic service credited! Contact us to book.",
+                          try {
+                            // Update points
+                            await supabase
+                              .from('profiles')
+                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 500 })
+                              .eq('user_id', user?.id);
+                            
+                            // Record redemption history
+                            await supabase
+                              .from('points_redemption_history')
+                              .insert({
+                                user_id: user?.id,
+                                points_redeemed: 500,
+                                reward_description: 'Free Basic Service'
                               });
-                              window.location.reload();
+                            
+                            toast({
+                              title: "Points Redeemed! 🎉",
+                              description: "Free basic service credited! Contact us to book.",
                             });
+                            window.location.reload();
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: "Failed to redeem points. Please try again.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           toast({
                             title: "Insufficient Points",
@@ -369,19 +444,36 @@ const Dashboard = () => {
                     <Button 
                       variant="outline"
                       className="w-full" 
-                      onClick={() => {
+                      onClick={async () => {
                         if ((profile?.loyalty_points || 0) >= 1000) {
-                          supabase
-                            .from('profiles')
-                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 1000 })
-                            .eq('user_id', user?.id)
-                            .then(() => {
-                              toast({
-                                title: "Points Redeemed! 🎉",
-                                description: "VIP premium package credited! Contact us to book.",
+                          try {
+                            // Update points
+                            await supabase
+                              .from('profiles')
+                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 1000 })
+                              .eq('user_id', user?.id);
+                            
+                            // Record redemption history
+                            await supabase
+                              .from('points_redemption_history')
+                              .insert({
+                                user_id: user?.id,
+                                points_redeemed: 1000,
+                                reward_description: 'VIP Premium Package'
                               });
-                              window.location.reload();
+                            
+                            toast({
+                              title: "Points Redeemed! 🎉",
+                              description: "VIP premium package credited! Contact us to book.",
                             });
+                            window.location.reload();
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: "Failed to redeem points. Please try again.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           toast({
                             title: "Insufficient Points",
@@ -468,6 +560,9 @@ const Dashboard = () => {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Points Redemption History */}
+              <PointsHistory />
 
               {/* Past Appointments */}
               {pastAppointments.length > 0 && (

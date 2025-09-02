@@ -17,6 +17,7 @@ import ApprenticeshipManager from "@/components/ApprenticeshipManager";
 import ServicesManager from "@/components/ServicesManager";
 import LoyaltyGiftManager from "@/components/LoyaltyGiftManager";
 import ApplicationsTable from "@/components/ApplicationsTable";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 interface Profile {
   id: string;
@@ -335,12 +336,17 @@ const Admin = () => {
       <main className="pt-24 pb-16">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
-              Admin Dashboard
-            </h1>
-            <p className="font-inter text-luxury-black/70">
-              Manage users, appointments, and system settings
-            </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
+                  Admin Dashboard
+                </h1>
+                <p className="font-inter text-luxury-black/70">
+                  Manage users, appointments, and system settings
+                </p>
+              </div>
+              <NotificationCenter />
+            </div>
           </div>
 
           {/* Stats Cards */}

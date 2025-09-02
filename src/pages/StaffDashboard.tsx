@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 interface Appointment {
   id: string;
@@ -182,12 +183,17 @@ const StaffDashboard = () => {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           {/* Welcome Header */}
           <div className="mb-8">
-            <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
-              Welcome, {profile?.full_name?.split(' ')[0]}! 👋
-            </h1>
-            <p className="font-inter text-luxury-black/70">
-              Staff Dashboard - Manage bookings and provide excellent service
-            </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
+                  Welcome, {profile?.full_name?.split(' ')[0]}! 👋
+                </h1>
+                <p className="font-inter text-luxury-black/70">
+                  Staff Dashboard - Manage bookings and provide excellent service
+                </p>
+              </div>
+              <NotificationCenter />
+            </div>
           </div>
 
           {/* Stats Cards */}
