@@ -638,6 +638,106 @@ const Admin = () => {
                 </Card>
 
                 <LoyaltyGiftManager />
+
+                {/* Dangerous Actions */}
+                <Card className="card-luxury border-red-200">
+                  <CardHeader>
+                    <CardTitle className="font-playfair text-red-600">⚠️ Dangerous Actions</CardTitle>
+                    <CardDescription className="font-inter text-red-600/80">
+                      These actions cannot be undone. Use with extreme caution.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-3">
+                      <Button 
+                        variant="destructive"
+                        className="w-full"
+                        onClick={async () => {
+                          if (confirm("Are you ABSOLUTELY sure you want to delete ALL appointments? This action cannot be undone!")) {
+                            if (confirm("Last warning: This will permanently delete all booking data. Type 'DELETE' in the next prompt to confirm.")) {
+                              const confirmation = prompt("Type 'DELETE' to confirm:");
+                              if (confirmation === 'DELETE') {
+                                try {
+                                  const { error } = await supabase
+                                    .from('appointments')
+                                    .delete()
+                                    .neq('id', 'impossible-id'); // This will delete all records
+                                  
+                                  if (error) throw error;
+                                  
+                                  toast({
+                                    title: "All Appointments Deleted",
+                                    description: "All appointment records have been permanently deleted."
+                                  });
+                                  
+                                  fetchAppointments();
+                                } catch (error) {
+                                  console.error('Error clearing appointments:', error);
+                                  toast({
+                                    title: "Error",
+                                    description: "Failed to delete appointments",
+                                    variant: "destructive"
+                                  });
+                                }
+                              }
+                            }
+                          }
+                        }}
+                      >
+                        🗑️ Clear All Bookings
+                      </Button>
+
+                      <Button 
+                        variant="destructive"
+                        className="w-full bg-red-600 hover:bg-red-700"
+                        onClick={async () => {
+                          if (confirm("⚠️ NUCLEAR OPTION: This will delete ALL business data (users, appointments, applications). Are you sure?")) {
+                            if (confirm("This will permanently destroy your entire business database. This action CANNOT be undone!")) {
+                              const confirmation = prompt("Type 'RESTART BUSINESS' to confirm complete data wipe:");
+                              if (confirmation === 'RESTART BUSINESS') {
+                                try {
+                                  // Delete all data in sequence
+                                  await supabase.from('appointments').delete().neq('id', 'impossible-id');
+                                  await supabase.from('apprenticeship_applications').delete().neq('id', 'impossible-id');
+                                  await supabase.from('profiles').delete().neq('user_id', 'impossible-id').neq('role', 'admin');
+                                  
+                                  toast({
+                                    title: "Business Restarted",
+                                    description: "All business data has been cleared. You can start fresh."
+                                  });
+                                  
+                                  // Refresh all data
+                                  fetchUsers();
+                                  fetchAppointments();
+                                } catch (error) {
+                                  console.error('Error restarting business:', error);
+                                  toast({
+                                    title: "Error",
+                                    description: "Failed to restart business. Some data may remain.",
+                                    variant: "destructive"
+                                  });
+                                }
+                              }
+                            }
+                          }
+                        }}
+                      >
+                        💥 Nuclear Option: Restart Entire Business
+                      </Button>
+                    </div>
+
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                      <h4 className="font-playfair font-semibold text-red-800 mb-2">Important Notes:</h4>
+                      <ul className="text-sm font-inter text-red-700 space-y-1">
+                        <li>• Clear Bookings: Removes all appointment history</li>
+                        <li>• Restart Business: Deletes all users, appointments, and applications</li>
+                        <li>• Admin accounts are preserved in business restart</li>
+                        <li>• These actions are immediate and irreversible</li>
+                        <li>• Consider downloading data backups first</li>
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </TabsContent>
           </Tabs>

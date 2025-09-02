@@ -241,11 +241,12 @@ const Dashboard = () => {
                         Available: <span className="font-semibold text-luxury-gold">{profile?.loyalty_points || 0} points</span>
                       </p>
                     </div>
+                    
+                    {/* ₵5 Discount */}
                     <Button 
                       className="w-full btn-luxury" 
                       onClick={() => {
                         if ((profile?.loyalty_points || 0) >= 50) {
-                          // Simple redemption - deduct 50 points for ₵5 discount
                           supabase
                             .from('profiles')
                             .update({ loyalty_points: (profile?.loyalty_points || 0) - 50 })
@@ -269,6 +270,130 @@ const Dashboard = () => {
                     >
                       <Gift className="h-4 w-4 mr-2" />
                       Redeem 50 pts → ₵5 off
+                    </Button>
+
+                    {/* ₵10 Discount */}
+                    <Button 
+                      variant="outline"
+                      className="w-full" 
+                      onClick={() => {
+                        if ((profile?.loyalty_points || 0) >= 100) {
+                          supabase
+                            .from('profiles')
+                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 100 })
+                            .eq('user_id', user?.id)
+                            .then(() => {
+                              toast({
+                                title: "Points Redeemed! 🎉",
+                                description: "₵10 discount credited! Contact us to use it.",
+                              });
+                              window.location.reload();
+                            });
+                        } else {
+                          toast({
+                            title: "Insufficient Points",
+                            description: "You need 100 points for ₵10 discount",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      disabled={(profile?.loyalty_points || 0) < 100}
+                    >
+                      <Gift className="h-4 w-4 mr-2" />
+                      Redeem 100 pts → ₵10 off
+                    </Button>
+
+                    {/* ₵25 Discount */}
+                    <Button 
+                      variant="outline"
+                      className="w-full" 
+                      onClick={() => {
+                        if ((profile?.loyalty_points || 0) >= 250) {
+                          supabase
+                            .from('profiles')
+                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 250 })
+                            .eq('user_id', user?.id)
+                            .then(() => {
+                              toast({
+                                title: "Points Redeemed! 🎉",
+                                description: "₵25 discount credited! Contact us to use it.",
+                              });
+                              window.location.reload();
+                            });
+                        } else {
+                          toast({
+                            title: "Insufficient Points",
+                            description: "You need 250 points for ₵25 discount",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      disabled={(profile?.loyalty_points || 0) < 250}
+                    >
+                      <Gift className="h-4 w-4 mr-2" />
+                      Redeem 250 pts → ₵25 off
+                    </Button>
+
+                    {/* Free Service */}
+                    <Button 
+                      variant="outline"
+                      className="w-full" 
+                      onClick={() => {
+                        if ((profile?.loyalty_points || 0) >= 500) {
+                          supabase
+                            .from('profiles')
+                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 500 })
+                            .eq('user_id', user?.id)
+                            .then(() => {
+                              toast({
+                                title: "Points Redeemed! 🎉",
+                                description: "Free basic service credited! Contact us to book.",
+                              });
+                              window.location.reload();
+                            });
+                        } else {
+                          toast({
+                            title: "Insufficient Points",
+                            description: "You need 500 points for a free basic service",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      disabled={(profile?.loyalty_points || 0) < 500}
+                    >
+                      <Star className="h-4 w-4 mr-2" />
+                      Redeem 500 pts → Free Basic Service
+                    </Button>
+
+                    {/* VIP Treatment */}
+                    <Button 
+                      variant="outline"
+                      className="w-full" 
+                      onClick={() => {
+                        if ((profile?.loyalty_points || 0) >= 1000) {
+                          supabase
+                            .from('profiles')
+                            .update({ loyalty_points: (profile?.loyalty_points || 0) - 1000 })
+                            .eq('user_id', user?.id)
+                            .then(() => {
+                              toast({
+                                title: "Points Redeemed! 🎉",
+                                description: "VIP premium package credited! Contact us to book.",
+                              });
+                              window.location.reload();
+                            });
+                        } else {
+                          toast({
+                            title: "Insufficient Points",
+                            description: "You need 1000 points for VIP treatment",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      disabled={(profile?.loyalty_points || 0) < 1000}
+                    >
+                      <Trophy className="h-4 w-4 mr-2" />
+                      Redeem 1000 pts → VIP Premium Package
                     </Button>
                   </div>
                 </CardContent>
