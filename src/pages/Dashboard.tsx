@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, Clock, MapPin, Phone, Star, Trophy, Gift } from "lucide-react";
+import { Calendar, Clock, MapPin, Phone, Star, Trophy, Gift, Sparkles, Crown, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +24,151 @@ interface Appointment {
     category: string;
   };
 }
+
+interface LoyaltyReward {
+  id: string;
+  title: string;
+  description: string;
+  points_required: number;
+  category: string;
+  icon: string;
+  is_active: boolean;
+}
+
+// Dynamic component for loyalty rewards loaded from database
+const DynamicLoyaltyRewards = () => {
+  const { user, profile } = useAuth();
+  const { toast } = useToast();
+  const [rewards, setRewards] = useState<LoyaltyReward[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('loyalty_rewards')
+          .select('*')
+          .eq('is_active', true)
+          .order('points_required', { ascending: true });
+
+        if (error) {
+          console.error('Error fetching rewards:', error);
+          return;
+        }
+
+        setRewards(data || []);
+      } catch (error) {
+        console.error('Error fetching rewards:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRewards();
+  }, []);
+
+  const getIconComponent = (iconName: string) => {
+    const iconMap: { [key: string]: any } = {
+      gift: Gift,
+      star: Star,
+      sparkles: Sparkles,
+      crown: Crown,
+      trophy: Trophy,
+      zap: Zap
+    };
+    return iconMap[iconName] || Gift;
+  };
+
+  const handleRedeem = async (reward: LoyaltyReward) => {
+    if ((profile?.loyalty_points || 0) >= reward.points_required) {
+      try {
+        // Update points
+        await supabase
+          .from('profiles')
+          .update({ loyalty_points: (profile?.loyalty_points || 0) - reward.points_required })
+          .eq('user_id', user?.id);
+        
+        // Record redemption history
+        await supabase
+          .from('points_redemption_history')
+          .insert({
+            user_id: user?.id,
+            points_redeemed: reward.points_required,
+            reward_description: reward.title
+          });
+        
+        toast({
+          title: "Points Redeemed! 🎉",
+          description: `${reward.title} credited! Contact us to use it.`,
+        });
+        window.location.reload();
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to redeem points. Please try again.",
+          variant: "destructive"
+        });
+      }
+    } else {
+      toast({
+        title: "Insufficient Points",
+        description: `You need ${reward.points_required} points for ${reward.title}`,
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="bg-luxury-gold/10 p-3 rounded-lg">
+          <p className="text-sm font-inter text-luxury-black/70">
+            Available: <span className="font-semibold text-luxury-gold">{profile?.loyalty_points || 0} points</span>
+          </p>
+        </div>
+        <div className="animate-pulse space-y-2">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-10 bg-luxury-gold/10 rounded"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-luxury-gold/10 p-3 rounded-lg">
+        <p className="text-sm font-inter text-luxury-black/70">
+          Available: <span className="font-semibold text-luxury-gold">{profile?.loyalty_points || 0} points</span>
+        </p>
+      </div>
+      
+      {rewards.length === 0 ? (
+        <p className="text-sm font-inter text-luxury-black/70 text-center py-4">
+          No rewards available at the moment.
+        </p>
+      ) : (
+        rewards.map((reward, index) => {
+          const IconComponent = getIconComponent(reward.icon);
+          const canRedeem = (profile?.loyalty_points || 0) >= reward.points_required;
+          
+          return (
+            <Button
+              key={reward.id}
+              variant={index === 0 && canRedeem ? "default" : "outline"}
+              className={index === 0 && canRedeem ? "w-full btn-luxury" : "w-full"}
+              onClick={() => handleRedeem(reward)}
+              disabled={!canRedeem}
+            >
+              <IconComponent className="h-4 w-4 mr-2" />
+              Redeem {reward.points_required} pts → {reward.title}
+            </Button>
+          );
+        })
+      )}
+    </div>
+  );
+};
 
 const Dashboard = () => {
   const { user, profile, isSignedIn, isLoading } = useAuth();
@@ -242,252 +387,7 @@ const Dashboard = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
-                    <div className="bg-luxury-gold/10 p-3 rounded-lg">
-                      <p className="text-sm font-inter text-luxury-black/70">
-                        Available: <span className="font-semibold text-luxury-gold">{profile?.loyalty_points || 0} points</span>
-                      </p>
-                    </div>
-                    
-                    {/* ₵5 Discount */}
-                    <Button 
-                      className="w-full btn-luxury" 
-                      onClick={async () => {
-                        if ((profile?.loyalty_points || 0) >= 50) {
-                          try {
-                            // Update points
-                            await supabase
-                              .from('profiles')
-                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 50 })
-                              .eq('user_id', user?.id);
-                            
-                            // Record redemption history
-                            await supabase
-                              .from('points_redemption_history')
-                              .insert({
-                                user_id: user?.id,
-                                points_redeemed: 50,
-                                reward_description: '₵5 Discount Voucher'
-                              });
-                            
-                            toast({
-                              title: "Points Redeemed! 🎉",
-                              description: "₵5 discount credited! Contact us to use it.",
-                            });
-                            window.location.reload();
-                          } catch (error) {
-                            toast({
-                              title: "Error",
-                              description: "Failed to redeem points. Please try again.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Insufficient Points",
-                            description: "You need 50 points for ₵5 discount",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      disabled={(profile?.loyalty_points || 0) < 50}
-                    >
-                      <Gift className="h-4 w-4 mr-2" />
-                      Redeem 50 pts → ₵5 off
-                    </Button>
-
-                    {/* ₵10 Discount */}
-                    <Button 
-                      variant="outline"
-                      className="w-full" 
-                      onClick={async () => {
-                        if ((profile?.loyalty_points || 0) >= 100) {
-                          try {
-                            // Update points
-                            await supabase
-                              .from('profiles')
-                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 100 })
-                              .eq('user_id', user?.id);
-                            
-                            // Record redemption history
-                            await supabase
-                              .from('points_redemption_history')
-                              .insert({
-                                user_id: user?.id,
-                                points_redeemed: 100,
-                                reward_description: '₵10 Discount Voucher'
-                              });
-                            
-                            toast({
-                              title: "Points Redeemed! 🎉",
-                              description: "₵10 discount credited! Contact us to use it.",
-                            });
-                            window.location.reload();
-                          } catch (error) {
-                            toast({
-                              title: "Error",
-                              description: "Failed to redeem points. Please try again.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Insufficient Points",
-                            description: "You need 100 points for ₵10 discount",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      disabled={(profile?.loyalty_points || 0) < 100}
-                    >
-                      <Gift className="h-4 w-4 mr-2" />
-                      Redeem 100 pts → ₵10 off
-                    </Button>
-
-                    {/* ₵25 Discount */}
-                    <Button 
-                      variant="outline"
-                      className="w-full" 
-                      onClick={async () => {
-                        if ((profile?.loyalty_points || 0) >= 250) {
-                          try {
-                            // Update points
-                            await supabase
-                              .from('profiles')
-                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 250 })
-                              .eq('user_id', user?.id);
-                            
-                            // Record redemption history
-                            await supabase
-                              .from('points_redemption_history')
-                              .insert({
-                                user_id: user?.id,
-                                points_redeemed: 250,
-                                reward_description: '₵25 Discount Voucher'
-                              });
-                            
-                            toast({
-                              title: "Points Redeemed! 🎉",
-                              description: "₵25 discount credited! Contact us to use it.",
-                            });
-                            window.location.reload();
-                          } catch (error) {
-                            toast({
-                              title: "Error",
-                              description: "Failed to redeem points. Please try again.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Insufficient Points",
-                            description: "You need 250 points for ₵25 discount",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      disabled={(profile?.loyalty_points || 0) < 250}
-                    >
-                      <Gift className="h-4 w-4 mr-2" />
-                      Redeem 250 pts → ₵25 off
-                    </Button>
-
-                    {/* Free Service */}
-                    <Button 
-                      variant="outline"
-                      className="w-full" 
-                      onClick={async () => {
-                        if ((profile?.loyalty_points || 0) >= 500) {
-                          try {
-                            // Update points
-                            await supabase
-                              .from('profiles')
-                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 500 })
-                              .eq('user_id', user?.id);
-                            
-                            // Record redemption history
-                            await supabase
-                              .from('points_redemption_history')
-                              .insert({
-                                user_id: user?.id,
-                                points_redeemed: 500,
-                                reward_description: 'Free Basic Service'
-                              });
-                            
-                            toast({
-                              title: "Points Redeemed! 🎉",
-                              description: "Free basic service credited! Contact us to book.",
-                            });
-                            window.location.reload();
-                          } catch (error) {
-                            toast({
-                              title: "Error",
-                              description: "Failed to redeem points. Please try again.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Insufficient Points",
-                            description: "You need 500 points for a free basic service",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      disabled={(profile?.loyalty_points || 0) < 500}
-                    >
-                      <Star className="h-4 w-4 mr-2" />
-                      Redeem 500 pts → Free Basic Service
-                    </Button>
-
-                    {/* VIP Treatment */}
-                    <Button 
-                      variant="outline"
-                      className="w-full" 
-                      onClick={async () => {
-                        if ((profile?.loyalty_points || 0) >= 1000) {
-                          try {
-                            // Update points
-                            await supabase
-                              .from('profiles')
-                              .update({ loyalty_points: (profile?.loyalty_points || 0) - 1000 })
-                              .eq('user_id', user?.id);
-                            
-                            // Record redemption history
-                            await supabase
-                              .from('points_redemption_history')
-                              .insert({
-                                user_id: user?.id,
-                                points_redeemed: 1000,
-                                reward_description: 'VIP Premium Package'
-                              });
-                            
-                            toast({
-                              title: "Points Redeemed! 🎉",
-                              description: "VIP premium package credited! Contact us to book.",
-                            });
-                            window.location.reload();
-                          } catch (error) {
-                            toast({
-                              title: "Error",
-                              description: "Failed to redeem points. Please try again.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Insufficient Points",
-                            description: "You need 1000 points for VIP treatment",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      disabled={(profile?.loyalty_points || 0) < 1000}
-                    >
-                      <Trophy className="h-4 w-4 mr-2" />
-                      Redeem 1000 pts → VIP Premium Package
-                    </Button>
-                  </div>
+                  <DynamicLoyaltyRewards />
                 </CardContent>
               </Card>
             </div>

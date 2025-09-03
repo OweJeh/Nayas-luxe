@@ -16,6 +16,7 @@ import Header from "@/components/Header";
 import ApprenticeshipManager from "@/components/ApprenticeshipManager";
 import ServicesManager from "@/components/ServicesManager";
 import LoyaltyGiftManager from "@/components/LoyaltyGiftManager";
+import LoyaltyRewardsManager from "@/components/LoyaltyRewardsManager";
 import ApplicationsTable from "@/components/ApplicationsTable";
 import { NotificationCenter } from "@/components/NotificationCenter";
 
@@ -410,11 +411,12 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="users" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="appointments">Appointments</TabsTrigger>
               <TabsTrigger value="services">Services</TabsTrigger>
               <TabsTrigger value="apprenticeships">Apprenticeships</TabsTrigger>
+              <TabsTrigger value="loyalty">Loyalty</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
 
@@ -577,6 +579,14 @@ const Admin = () => {
                     <ApplicationsTable />
                   </CardContent>
                 </Card>
+              </div>
+            </TabsContent>
+
+            {/* Loyalty Tab */}
+            <TabsContent value="loyalty">
+              <div className="space-y-6">
+                <LoyaltyGiftManager />
+                <LoyaltyRewardsManager />
               </div>
             </TabsContent>
 
