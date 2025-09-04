@@ -62,7 +62,17 @@ const Admin = () => {
   const [pointsRate, setPointsRate] = useState("10");
   const [loading, setLoading] = useState(true);
 
-  // Redirect if not admin or on page refresh
+  // Redirect to homepage on page refresh or if not admin
+  useEffect(() => {
+    const hasReloaded = !sessionStorage.getItem('admin-visited');
+    if (hasReloaded) {
+      sessionStorage.setItem('admin-visited', 'true');
+      if (window.location.pathname === '/admin') {
+        window.location.href = '/';
+      }
+    }
+  }, []);
+
   if (!isLoading && (!isSignedIn || !isAdmin)) {
     return <Navigate to="/" replace />;
   }
@@ -336,22 +346,24 @@ const Admin = () => {
       
       <main className="pt-24 pb-16">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <div className="flex items-center justify-between">
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h1 className="font-playfair text-4xl font-bold text-luxury-black mb-2">
+                <h1 className="font-playfair text-2xl sm:text-3xl lg:text-4xl font-bold text-luxury-black mb-2">
                   Admin Dashboard
                 </h1>
-                <p className="font-inter text-luxury-black/70">
+                <p className="font-inter text-sm sm:text-base text-luxury-black/70">
                   Manage users, appointments, and system settings
                 </p>
               </div>
-              <NotificationCenter />
+              <div className="self-start sm:self-auto">
+                <NotificationCenter />
+              </div>
             </div>
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
             <Card className="card-luxury">
               <CardHeader className="pb-2">
                 <CardTitle className="font-playfair text-lg text-luxury-black flex items-center">
@@ -410,14 +422,14 @@ const Admin = () => {
           </div>
 
           {/* Main Content Tabs */}
-          <Tabs defaultValue="users" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-6 gap-1">
-              <TabsTrigger value="users" className="text-xs lg:text-sm">Users</TabsTrigger>
-              <TabsTrigger value="appointments" className="text-xs lg:text-sm">Appointments</TabsTrigger>
-              <TabsTrigger value="services" className="text-xs lg:text-sm">Services</TabsTrigger>
-              <TabsTrigger value="apprenticeships" className="text-xs lg:text-sm">Apprenticeships</TabsTrigger>
-              <TabsTrigger value="loyalty" className="text-xs lg:text-sm">Loyalty</TabsTrigger>
-              <TabsTrigger value="settings" className="text-xs lg:text-sm">Settings</TabsTrigger>
+          <Tabs defaultValue="users" className="space-y-4 sm:space-y-6">
+            <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 gap-1 h-auto p-1">
+              <TabsTrigger value="users" className="text-xs sm:text-sm px-2 py-2">Users</TabsTrigger>
+              <TabsTrigger value="appointments" className="text-xs sm:text-sm px-2 py-2">Appts</TabsTrigger>
+              <TabsTrigger value="services" className="text-xs sm:text-sm px-2 py-2">Services</TabsTrigger>
+              <TabsTrigger value="apprenticeships" className="text-xs sm:text-sm px-2 py-2">Training</TabsTrigger>
+              <TabsTrigger value="loyalty" className="text-xs sm:text-sm px-2 py-2">Loyalty</TabsTrigger>
+              <TabsTrigger value="settings" className="text-xs sm:text-sm px-2 py-2">Settings</TabsTrigger>
             </TabsList>
 
             {/* Users Tab */}
@@ -434,11 +446,11 @@ const Admin = () => {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="min-w-[150px]">Name</TableHead>
-                          <TableHead className="min-w-[80px]">Role</TableHead>
-                          <TableHead className="min-w-[100px]">Points</TableHead>
-                          <TableHead className="min-w-[100px] hidden md:table-cell">Joined</TableHead>
-                          <TableHead className="min-w-[100px]">Actions</TableHead>
+                          <TableHead className="min-w-[120px]">Name</TableHead>
+                          <TableHead className="min-w-[70px]">Role</TableHead>
+                          <TableHead className="min-w-[80px]">Points</TableHead>
+                          <TableHead className="min-w-[90px] hidden lg:table-cell">Joined</TableHead>
+                          <TableHead className="min-w-[80px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -456,7 +468,7 @@ const Admin = () => {
                                 {user.loyalty_points}
                               </div>
                             </TableCell>
-                            <TableCell className="hidden md:table-cell">
+                            <TableCell className="hidden lg:table-cell">
                               {new Date(user.created_at).toLocaleDateString()}
                             </TableCell>
                             <TableCell>
@@ -464,7 +476,7 @@ const Admin = () => {
                                 value={user.role}
                                 onValueChange={(newRole) => updateUserRole(user.user_id, newRole as 'client' | 'staff' | 'admin')}
                               >
-                                <SelectTrigger className="w-24">
+                                <SelectTrigger className="w-20 sm:w-24">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -497,13 +509,13 @@ const Admin = () => {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Client</TableHead>
-                          <TableHead>Service</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Time</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Price</TableHead>
-                          <TableHead>Actions</TableHead>
+                          <TableHead className="min-w-[100px]">Client</TableHead>
+                          <TableHead className="min-w-[120px]">Service</TableHead>
+                          <TableHead className="min-w-[80px] hidden sm:table-cell">Date</TableHead>
+                          <TableHead className="min-w-[70px] hidden sm:table-cell">Time</TableHead>
+                          <TableHead className="min-w-[80px]">Status</TableHead>
+                          <TableHead className="min-w-[70px] hidden lg:table-cell">Price</TableHead>
+                          <TableHead className="min-w-[80px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -514,22 +526,22 @@ const Admin = () => {
                             </TableCell>
                             <TableCell>
                               <div>
-                                <div className="font-medium">{appointment.services.name}</div>
-                                <div className="text-sm text-luxury-black/70 capitalize">
+                                <div className="font-medium text-sm">{appointment.services.name}</div>
+                                <div className="text-xs text-luxury-black/70 capitalize">
                                   {appointment.services.category}
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell text-sm">
                               {new Date(appointment.appointment_date).toLocaleDateString()}
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell text-sm">
                               {appointment.appointment_time}
                             </TableCell>
                             <TableCell>
                               {getStatusBadge(appointment.status)}
                             </TableCell>
-                            <TableCell className="font-playfair font-semibold text-luxury-gold">
+                            <TableCell className="hidden lg:table-cell font-playfair font-semibold text-luxury-gold text-sm">
                               ₵{appointment.price}
                             </TableCell>
                             <TableCell>
@@ -537,7 +549,7 @@ const Admin = () => {
                                 value={appointment.status}
                                 onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus as 'pending' | 'confirmed' | 'completed' | 'cancelled')}
                               >
-                                <SelectTrigger className="w-28">
+                                <SelectTrigger className="w-20 sm:w-28">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
