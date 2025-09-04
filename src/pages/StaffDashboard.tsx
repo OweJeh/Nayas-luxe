@@ -39,7 +39,7 @@ const StaffDashboard = () => {
   });
   const [loading, setLoading] = useState(true);
 
-  // Redirect if not staff
+  // Redirect if not staff or on page refresh
   if (!isLoading && (!isSignedIn || !isStaff)) {
     return <Navigate to="/" replace />;
   }

@@ -62,7 +62,7 @@ const Admin = () => {
   const [pointsRate, setPointsRate] = useState("10");
   const [loading, setLoading] = useState(true);
 
-  // Redirect if not admin
+  // Redirect if not admin or on page refresh
   if (!isLoading && (!isSignedIn || !isAdmin)) {
     return <Navigate to="/" replace />;
   }
@@ -411,13 +411,13 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="users" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-6">
-              <TabsTrigger value="users">Users</TabsTrigger>
-              <TabsTrigger value="appointments">Appointments</TabsTrigger>
-              <TabsTrigger value="services">Services</TabsTrigger>
-              <TabsTrigger value="apprenticeships">Apprenticeships</TabsTrigger>
-              <TabsTrigger value="loyalty">Loyalty</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-6 gap-1">
+              <TabsTrigger value="users" className="text-xs lg:text-sm">Users</TabsTrigger>
+              <TabsTrigger value="appointments" className="text-xs lg:text-sm">Appointments</TabsTrigger>
+              <TabsTrigger value="services" className="text-xs lg:text-sm">Services</TabsTrigger>
+              <TabsTrigger value="apprenticeships" className="text-xs lg:text-sm">Apprenticeships</TabsTrigger>
+              <TabsTrigger value="loyalty" className="text-xs lg:text-sm">Loyalty</TabsTrigger>
+              <TabsTrigger value="settings" className="text-xs lg:text-sm">Settings</TabsTrigger>
             </TabsList>
 
             {/* Users Tab */}
@@ -434,11 +434,11 @@ const Admin = () => {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Role</TableHead>
-                          <TableHead>Loyalty Points</TableHead>
-                          <TableHead>Joined</TableHead>
-                          <TableHead>Actions</TableHead>
+                          <TableHead className="min-w-[150px]">Name</TableHead>
+                          <TableHead className="min-w-[80px]">Role</TableHead>
+                          <TableHead className="min-w-[100px]">Points</TableHead>
+                          <TableHead className="min-w-[100px] hidden md:table-cell">Joined</TableHead>
+                          <TableHead className="min-w-[100px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -456,7 +456,7 @@ const Admin = () => {
                                 {user.loyalty_points}
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden md:table-cell">
                               {new Date(user.created_at).toLocaleDateString()}
                             </TableCell>
                             <TableCell>

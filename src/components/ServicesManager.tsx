@@ -42,11 +42,11 @@ const ServicesManager = () => {
   });
 
   const categories = [
-    'hair_styling',
-    'nail_care', 
     'makeup',
+    'lashes', 
+    'nails',
+    'hair',
     'skincare',
-    'eyebrow_shaping',
     'massage',
     'waxing',
     'facial_treatments'

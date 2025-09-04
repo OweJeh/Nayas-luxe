@@ -176,9 +176,9 @@ const Dashboard = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
 
-  // Redirect if not signed in
+  // Redirect if not signed in or on page refresh
   if (!isLoading && !isSignedIn) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/" replace />;
   }
 
   const fetchAppointments = async () => {
