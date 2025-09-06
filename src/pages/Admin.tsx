@@ -14,10 +14,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
 import ApprenticeshipManager from "@/components/ApprenticeshipManager";
+import ApprenticeshipApplicationsManager from "@/components/ApprenticeshipApplicationsManager";
 import ServicesManager from "@/components/ServicesManager";
 import LoyaltyGiftManager from "@/components/LoyaltyGiftManager";
 import LoyaltyRewardsManager from "@/components/LoyaltyRewardsManager";
-import ApplicationsTable from "@/components/ApplicationsTable";
 import { NotificationCenter } from "@/components/NotificationCenter";
 
 interface Profile {
@@ -576,22 +576,20 @@ const Admin = () => {
 
             {/* Apprenticeships Tab */}
             <TabsContent value="apprenticeships">
-              <div className="space-y-6">
-                <ApprenticeshipManager />
-                
-                {/* Applications Section */}
-                <Card className="card-luxury">
-                  <CardHeader>
-                    <CardTitle className="font-playfair text-luxury-black">Apprenticeship Applications</CardTitle>
-                    <CardDescription className="font-inter">
-                      Review and manage incoming apprenticeship applications
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ApplicationsTable />
-                  </CardContent>
-                </Card>
-              </div>
+              <Tabs defaultValue="courses" className="space-y-6">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="courses">Courses</TabsTrigger>
+                  <TabsTrigger value="applications">Applications</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="courses">
+                  <ApprenticeshipManager />
+                </TabsContent>
+
+                <TabsContent value="applications">
+                  <ApprenticeshipApplicationsManager />
+                </TabsContent>
+              </Tabs>
             </TabsContent>
 
             {/* Loyalty Tab */}

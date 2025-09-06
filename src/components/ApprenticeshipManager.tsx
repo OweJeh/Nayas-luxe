@@ -228,14 +228,8 @@ const ApprenticeshipManager = () => {
   };
 
   return (
-    <Tabs defaultValue="courses" className="space-y-6">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="courses">Courses</TabsTrigger>
-        <TabsTrigger value="applications">Applications</TabsTrigger>
-      </TabsList>
-
-      {/* Courses Tab */}
-      <TabsContent value="courses">
+    <div className="space-y-6">
+      {/* Courses Management */}
         <Card className="card-luxury">
           <CardHeader>
             <div className="flex justify-between items-center">
@@ -390,90 +384,7 @@ const ApprenticeshipManager = () => {
             )}
           </CardContent>
         </Card>
-      </TabsContent>
-
-      {/* Applications Tab */}
-      <TabsContent value="applications">
-        <Card className="card-luxury">
-          <CardHeader>
-            <CardTitle className="font-playfair text-luxury-black">Application Management</CardTitle>
-            <CardDescription className="font-inter">
-              Review and manage apprenticeship applications
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Applicant</TableHead>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Experience</TableHead>
-                    <TableHead>Applied</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {applications.map((application) => (
-                    <TableRow key={application.id}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{application.full_name}</div>
-                          <div className="text-sm text-luxury-black/70">{application.email}</div>
-                          {application.phone && (
-                            <div className="text-sm text-luxury-black/70">{application.phone}</div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>{application.apprenticeships?.title}</TableCell>
-                      <TableCell className="capitalize">{application.experience_level}</TableCell>
-                      <TableCell>
-                        {new Date(application.applied_at).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        {getStatusBadge(application.status)}
-                      </TableCell>
-                      <TableCell>
-                        {application.status === 'pending' && (
-                          <div className="flex space-x-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => updateApplicationStatus(application.id, 'approved')}
-                              className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
-                            >
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Approve
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => updateApplicationStatus(application.id, 'rejected')}
-                              className="bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
-                            >
-                              <XCircle className="h-3 w-3 mr-1" />
-                              Reject
-                            </Button>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {applications.length === 0 && (
-              <div className="text-center py-8">
-                <Calendar className="h-12 w-12 text-luxury-gold/50 mx-auto mb-4" />
-                <p className="font-inter text-luxury-black/70">No applications received yet</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+    </div>
   );
 };
 
