@@ -115,13 +115,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signUp = async (email: string, password: string, fullName: string) => {
     try {
-      const redirectUrl = `${window.location.origin}/`;
-      
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: redirectUrl,
           data: {
             full_name: fullName
           }
@@ -137,15 +134,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return { error };
       }
 
-      toast({
-        title: "Welcome to Naya's Luxe! ✨",
-        description: "Account created successfully! Welcome aboard."
-      });
-
-      // Redirect to homepage after successful signup
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 1000);
+      // If user is created and confirmed (auto-login successful)
+      if (data.user && data.session) {
+        toast({
+          title: "Welcome to Naya's Luxe! ✨",
+          description: "Account created successfully! You're now signed in."
+        });
+      } else {
+        // User needs to verify email first
+        toast({
+          title: "Check your email",
+          description: "Please check your email for a confirmation link to complete signup."
+        });
+      }
 
       return {};
     } catch (error) {
