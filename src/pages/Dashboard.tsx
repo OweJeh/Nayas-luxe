@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, Clock, MapPin, Phone, Star, Trophy, Gift, Sparkles, Crown, Zap } from "lucide-react";
+import { Calendar, Clock, MapPin, Phone, Star, Trophy, Gift, Sparkles, Crown, Zap, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -247,6 +247,37 @@ const Dashboard = () => {
     }
   };
 
+  const clearAppointmentHistory = async () => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('appointments')
+        .delete()
+        .eq('client_id', user.id)
+        .in('status', ['completed', 'cancelled']);
+
+      if (error) {
+        console.error('Error clearing appointment history:', error);
+        toast({
+          title: "Error",
+          description: "Failed to clear appointment history",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "History Cleared",
+        description: "Your appointment history has been cleared successfully."
+      });
+
+      fetchAppointments();
+    } catch (error) {
+      console.error('Error clearing appointment history:', error);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusConfig = {
       pending: { variant: "secondary" as const, label: "Pending" },
@@ -468,10 +499,23 @@ const Dashboard = () => {
               {pastAppointments.length > 0 && (
                 <Card className="card-luxury">
                   <CardHeader>
-                    <CardTitle className="font-playfair text-luxury-black">Appointment History</CardTitle>
-                    <CardDescription className="font-inter">
-                      Your past appointments
-                    </CardDescription>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="font-playfair text-luxury-black">Appointment History</CardTitle>
+                        <CardDescription className="font-inter">
+                          Your past appointments
+                        </CardDescription>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearAppointmentHistory}
+                        className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Clear History
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="overflow-x-auto">

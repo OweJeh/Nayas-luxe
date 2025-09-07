@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, History } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Trophy, History, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface RedemptionHistory {
   id: string;
@@ -15,6 +17,7 @@ interface RedemptionHistory {
 
 export const PointsHistory = () => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [history, setHistory] = useState<RedemptionHistory[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -47,6 +50,35 @@ export const PointsHistory = () => {
     }
   };
 
+  const clearHistory = async () => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('points_redemption_history')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.error('Error clearing redemption history:', error);
+        toast({
+          title: "Error",
+          description: "Failed to clear history",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setHistory([]);
+      toast({
+        title: "History Cleared",
+        description: "Your redemption history has been cleared successfully."
+      });
+    } catch (error) {
+      console.error('Error clearing redemption history:', error);
+    }
+  };
+
   if (loading) {
     return (
       <Card className="card-luxury">
@@ -68,13 +100,28 @@ export const PointsHistory = () => {
   return (
     <Card className="card-luxury">
       <CardHeader>
-        <CardTitle className="font-playfair text-luxury-black flex items-center">
-          <History className="h-5 w-5 mr-2 text-luxury-gold" />
-          Redemption History
-        </CardTitle>
-        <CardDescription className="font-inter">
-          Your past points redemptions
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="font-playfair text-luxury-black flex items-center">
+              <History className="h-5 w-5 mr-2 text-luxury-gold" />
+              Redemption History
+            </CardTitle>
+            <CardDescription className="font-inter">
+              Your past points redemptions
+            </CardDescription>
+          </div>
+          {history.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearHistory}
+              className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Clear History
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {history.length === 0 ? (
