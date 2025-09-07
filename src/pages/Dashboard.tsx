@@ -384,7 +384,7 @@ const Dashboard = () => {
 
                   <div className="bg-luxury-gold/10 p-4 rounded-lg">
                     <p className="text-sm font-inter text-luxury-black">
-                      <strong>Next Tier:</strong> {profile?.loyalty_points && profile.loyalty_points >= 1000 ? 'Max tier reached!' : `${((profile?.loyalty_points || 0) < 250 ? 250 : (profile?.loyalty_points || 0) < 500 ? 500 : 1000) - (profile?.loyalty_points || 0)} more points`}
+                      <strong>Next Tier:</strong> {profile?.loyalty_points && profile.loyalty_points >= 1000 ? 'Max tier reached!' : `${Math.max(0, ((profile?.loyalty_points || 0) < 250 ? 250 : (profile?.loyalty_points || 0) < 500 ? 500 : 1000) - (profile?.loyalty_points || 0))} more points`}
                     </p>
                   </div>
                 </CardContent>
