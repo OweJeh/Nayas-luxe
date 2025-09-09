@@ -62,14 +62,13 @@ const Admin = () => {
   const [pointsRate, setPointsRate] = useState("10");
   const [loading, setLoading] = useState(true);
 
-  // Redirect to homepage on page refresh or if not admin
+  // Redirect to homepage on page refresh
   useEffect(() => {
-    const hasReloaded = !sessionStorage.getItem('admin-visited');
-    if (hasReloaded) {
-      sessionStorage.setItem('admin-visited', 'true');
-      if (window.location.pathname === '/admin') {
-        window.location.href = '/';
-      }
+    const navigationEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    const isReload = navigationEntries.length > 0 && navigationEntries[0].type === 'reload';
+    
+    if (isReload && window.location.pathname === '/admin') {
+      window.location.replace('/');
     }
   }, []);
 
