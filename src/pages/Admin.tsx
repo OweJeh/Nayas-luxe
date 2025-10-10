@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Calendar, Settings, Trophy, DollarSign, TrendingUp } from "lucide-react";
+import { Users, Calendar, Settings, Trophy, DollarSign, TrendingUp, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -255,6 +255,34 @@ const Admin = () => {
       fetchAppointments();
     } catch (error) {
       console.error('Error updating appointment status:', error);
+    }
+  };
+
+  const deleteAppointment = async (appointmentId: string) => {
+    try {
+      const { error } = await supabase
+        .from('appointments')
+        .delete()
+        .eq('id', appointmentId);
+
+      if (error) {
+        console.error('Error deleting appointment:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete appointment",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Appointment Deleted",
+        description: "The appointment has been successfully deleted"
+      });
+
+      fetchAppointments();
+    } catch (error) {
+      console.error('Error deleting appointment:', error);
     }
   };
 
@@ -544,20 +572,30 @@ const Admin = () => {
                               ₵{appointment.price}
                             </TableCell>
                             <TableCell>
-                              <Select
-                                value={appointment.status}
-                                onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus as 'pending' | 'confirmed' | 'completed' | 'cancelled')}
-                              >
-                                <SelectTrigger className="w-20 sm:w-28">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="pending">Pending</SelectItem>
-                                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                                  <SelectItem value="completed">Completed</SelectItem>
-                                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                                </SelectContent>
-                              </Select>
+                              <div className="flex items-center gap-2">
+                                <Select
+                                  value={appointment.status}
+                                  onValueChange={(newStatus) => updateAppointmentStatus(appointment.id, newStatus as 'pending' | 'confirmed' | 'completed' | 'cancelled')}
+                                >
+                                  <SelectTrigger className="w-20 sm:w-28">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                                    <SelectItem value="completed">Completed</SelectItem>
+                                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <Button
+                                  variant="destructive"
+                                  size="icon"
+                                  onClick={() => deleteAppointment(appointment.id)}
+                                  className="h-8 w-8"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))}
