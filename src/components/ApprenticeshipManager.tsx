@@ -176,6 +176,38 @@ const ApprenticeshipManager = () => {
     }
   };
 
+  const deleteCourse = async (courseId: string) => {
+    if (!confirm('Are you sure you want to delete this apprenticeship course? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('apprenticeships')
+        .delete()
+        .eq('id', courseId);
+
+      if (error) {
+        console.error('Error deleting course:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete course",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Course Deleted",
+        description: "The apprenticeship course has been deleted successfully"
+      });
+
+      fetchApprenticeships();
+    } catch (error) {
+      console.error('Error deleting course:', error);
+    }
+  };
+
   const updateApplicationStatus = async (applicationId: string, newStatus: string, notes?: string) => {
     try {
       const { error } = await supabase
@@ -367,6 +399,14 @@ const ApprenticeshipManager = () => {
                             className="bg-white border-luxury-gold/20"
                           >
                             {course.is_active ? "Deactivate" : "Activate"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteCourse(course.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>

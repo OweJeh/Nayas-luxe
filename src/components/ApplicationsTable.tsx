@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eye, Mail, Phone, User, Calendar, FileText } from "lucide-react";
+import { Eye, Mail, Phone, User, Calendar, FileText, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -82,6 +82,35 @@ const ApplicationsTable = () => {
       toast({
         title: "Error",
         description: "Failed to update application status",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const deleteApplication = async (applicationId: string) => {
+    if (!confirm('Are you sure you want to delete this application? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('apprenticeship_applications')
+        .delete()
+        .eq('id', applicationId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Application Deleted",
+        description: "The application has been deleted successfully"
+      });
+
+      fetchApplications();
+    } catch (error) {
+      console.error('Error deleting application:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete application",
         variant: "destructive"
       });
     }
@@ -299,6 +328,15 @@ const ApplicationsTable = () => {
                         <SelectItem value="rejected">Reject</SelectItem>
                       </SelectContent>
                     </Select>
+                    
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => deleteApplication(application.id)}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
