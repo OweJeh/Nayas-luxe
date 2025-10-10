@@ -332,21 +332,20 @@ const TwoStepBookingForm = () => {
 
       {step === 2 && selectedCategoryData && (
         <div>
-          <div className="flex items-center mb-6">
+          <div className="mb-6">
             <Button 
-              variant="ghost" 
-              size="sm" 
+              variant="outline" 
               onClick={handleBackToCategories}
-              className="mr-4"
+              className="mb-4 w-full sm:w-auto border-luxury-gold/30 hover:bg-luxury-gold/10 hover:border-luxury-gold"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Categories
             </Button>
             <div>
-              <h2 className="font-playfair text-2xl font-bold text-luxury-black">
+              <h2 className="font-playfair text-xl sm:text-2xl font-bold text-luxury-black">
                 {selectedCategoryData.displayName}
               </h2>
-              <p className="font-inter text-luxury-black/70">
+              <p className="font-inter text-sm sm:text-base text-luxury-black/70">
                 Choose your specific service
               </p>
             </div>
@@ -409,21 +408,20 @@ const TwoStepBookingForm = () => {
 
       {step === 3 && selectedServiceData && (
         <form onSubmit={handleBooking} className="space-y-6">
-          <div className="flex items-center mb-6">
+          <div className="mb-6">
             <Button 
-              variant="ghost" 
-              size="sm" 
+              variant="outline" 
               onClick={() => setStep(2)}
-              className="mr-4"
+              className="mb-4 w-full sm:w-auto border-luxury-gold/30 hover:bg-luxury-gold/10 hover:border-luxury-gold"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Services
             </Button>
             <div>
-              <h2 className="font-playfair text-2xl font-bold text-luxury-black">
+              <h2 className="font-playfair text-xl sm:text-2xl font-bold text-luxury-black">
                 Book Your Appointment
               </h2>
-              <p className="font-inter text-luxury-black/70">
+              <p className="font-inter text-sm sm:text-base text-luxury-black/70">
                 {selectedServiceData.name} - {selectedCategoryData?.displayName}
               </p>
             </div>
