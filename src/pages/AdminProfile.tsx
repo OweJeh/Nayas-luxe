@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, Crown, Mail, Phone, User, Gift, Award } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Calendar, Clock, Crown, Mail, Phone, User, Gift, Award, Upload, Save } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -18,11 +19,16 @@ interface LoyaltyGift {
 }
 
 const AdminProfile = () => {
-  const { isSignedIn, isAdmin, isLoading, profile, user } = useAuth();
+  const { isSignedIn, isAdmin, isLoading, profile, user, refreshProfile } = useAuth();
   const { toast } = useToast();
   const [giftForm, setGiftForm] = useState<LoyaltyGift>({ user_id: "", points: 0, reason: "" });
   const [isGifting, setIsGifting] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
+  const [editMode, setEditMode] = useState(false);
+  const [fullName, setFullName] = useState(profile?.full_name || "");
+  const [phone, setPhone] = useState(profile?.phone || "");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Redirect if not admin
   if (!isLoading && (!isSignedIn || !isAdmin)) {
@@ -34,6 +40,95 @@ const AdminProfile = () => {
       fetchUsers();
     }
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (profile) {
+      setFullName(profile.full_name || "");
+      setPhone(profile.phone || "");
+    }
+  }, [profile]);
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      setUploading(true);
+      
+      if (!event.target.files || event.target.files.length === 0) {
+        return;
+      }
+
+      const file = event.target.files[0];
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user?.id}-${Math.random()}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('logo')
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('logo')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('user_id', user?.id);
+
+      if (updateError) throw updateError;
+
+      await refreshProfile();
+
+      toast({
+        title: "Avatar Updated",
+        description: "Your profile photo has been updated successfully"
+      });
+    } catch (error) {
+      console.error('Error uploading avatar:', error);
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload avatar",
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      setSaving(true);
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ 
+          full_name: fullName,
+          phone: phone 
+        })
+        .eq('user_id', user?.id);
+
+      if (error) throw error;
+
+      await refreshProfile();
+
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been updated successfully"
+      });
+
+      setEditMode(false);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast({
+        title: "Update Failed",
+        description: "Failed to update profile",
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchUsers = async () => {
     try {
@@ -153,49 +248,118 @@ const AdminProfile = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Admin Profile Info */}
             <Card className="card-luxury">
-              <CardHeader className="text-center">
-                <div className="flex items-center justify-center mb-4">
-                  <div className="relative">
-                    <div className="w-20 h-20 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center">
-                      <Crown className="h-10 w-10 text-white" />
-                    </div>
-                    <Badge className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-red-600 text-white">
-                      Admin
-                    </Badge>
+              <CardHeader className="border-b border-luxury-gold/20">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="font-playfair text-2xl text-luxury-black">
+                    Admin Profile
+                  </CardTitle>
+                  <Button
+                    onClick={() => editMode ? handleSaveProfile() : setEditMode(true)}
+                    disabled={saving}
+                    className="bg-luxury-gold hover:bg-luxury-gold/90"
+                  >
+                    {editMode ? (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        {saving ? "Saving..." : "Save"}
+                      </>
+                    ) : (
+                      "Edit Profile"
+                    )}
+                  </Button>
+                </div>
+              </CardHeader>
+              
+              <CardContent className="pt-6 space-y-4">
+                {/* Avatar Upload Section */}
+                <div className="flex flex-col items-center gap-4 p-6 bg-luxury-cream/50 rounded-lg">
+                  <Avatar className="h-32 w-32">
+                    <AvatarImage src={profile?.avatar_url} alt={profile?.full_name} />
+                    <AvatarFallback className="bg-luxury-gold text-white text-3xl">
+                      {profile?.full_name?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-center">
+                    <Label
+                      htmlFor="avatar-upload"
+                      className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-luxury-gold hover:bg-luxury-gold/90 text-white rounded-md transition-colors"
+                    >
+                      <Upload className="h-4 w-4" />
+                      {uploading ? "Uploading..." : "Upload Photo"}
+                    </Label>
+                    <Input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAvatarUpload}
+                      disabled={uploading}
+                    />
                   </div>
                 </div>
-                <CardTitle className="font-playfair text-2xl text-luxury-black">
-                  {profile?.full_name}
-                </CardTitle>
-                <CardDescription className="font-inter text-luxury-black/70">
-                  System Administrator
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center space-x-3 p-3 bg-luxury-gold/5 rounded-lg">
+
+                {/* Full Name */}
+                <div className="flex items-center gap-3 p-3 bg-luxury-gold/5 rounded-lg">
+                  <User className="h-5 w-5 text-luxury-gold" />
+                  <div className="flex-1">
+                    <p className="text-sm text-luxury-black/60 mb-1">Full Name</p>
+                    {editMode ? (
+                      <Input
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="bg-white"
+                      />
+                    ) : (
+                      <p className="font-inter text-luxury-black">{profile?.full_name}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div className="flex items-center gap-3 p-3 bg-luxury-gold/5 rounded-lg">
                   <Mail className="h-5 w-5 text-luxury-gold" />
-                  <span className="font-inter text-luxury-black">{user?.email}</span>
+                  <div className="flex-1">
+                    <p className="text-sm text-luxury-black/60">Email</p>
+                    <p className="font-inter text-luxury-black">{user?.email}</p>
+                  </div>
                 </div>
                 
-                {profile?.phone && (
-                  <div className="flex items-center space-x-3 p-3 bg-luxury-gold/5 rounded-lg">
-                    <Phone className="h-5 w-5 text-luxury-gold" />
-                    <span className="font-inter text-luxury-black">{profile.phone}</span>
+                {/* Phone */}
+                <div className="flex items-center gap-3 p-3 bg-luxury-gold/5 rounded-lg">
+                  <Phone className="h-5 w-5 text-luxury-gold" />
+                  <div className="flex-1">
+                    <p className="text-sm text-luxury-black/60 mb-1">Phone</p>
+                    {editMode ? (
+                      <Input
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Enter phone number"
+                        className="bg-white"
+                      />
+                    ) : (
+                      <p className="font-inter text-luxury-black">{profile?.phone || "Not provided"}</p>
+                    )}
                   </div>
-                )}
-
-                <div className="flex items-center space-x-3 p-3 bg-luxury-gold/5 rounded-lg">
-                  <Calendar className="h-5 w-5 text-luxury-gold" />
-                  <span className="font-inter text-luxury-black">
-                    Admin since {new Date(profile?.created_at || '').toLocaleDateString()}
-                  </span>
                 </div>
 
-                <div className="flex items-center space-x-3 p-3 bg-luxury-gold/10 rounded-lg">
+                <div className="flex items-center gap-3 p-3 bg-luxury-gold/5 rounded-lg">
+                  <Calendar className="h-5 w-5 text-luxury-gold" />
+                  <div className="flex-1">
+                    <p className="text-sm text-luxury-black/60">Admin Since</p>
+                    <p className="font-inter text-luxury-black">
+                      {new Date(profile?.created_at || '').toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-luxury-gold/10 rounded-lg">
                   <Award className="h-5 w-5 text-luxury-gold" />
-                  <span className="font-inter text-luxury-black font-semibold">
-                    {profile?.loyalty_points || 0} Loyalty Points
-                  </span>
+                  <div className="flex-1">
+                    <p className="text-sm text-luxury-black/60">Loyalty Points</p>
+                    <p className="font-inter text-luxury-black font-semibold">
+                      {profile?.loyalty_points || 0} Points
+                    </p>
+                  </div>
                 </div>
               </CardContent>
             </Card>

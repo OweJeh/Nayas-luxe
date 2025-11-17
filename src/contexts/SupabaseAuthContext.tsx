@@ -10,6 +10,7 @@ interface Profile {
   role: 'client' | 'staff' | 'admin';
   loyalty_points: number;
   phone?: string;
+  avatar_url?: string;
   created_at: string;
   updated_at: string;
 }
