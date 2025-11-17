@@ -48,7 +48,7 @@ interface AdminStats {
 }
 
 const Admin = () => {
-  const { isSignedIn, isAdmin, isLoading } = useAuth();
+  const { isSignedIn, isAdmin, isLoading, profile } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<Profile[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -377,7 +377,7 @@ const Admin = () => {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h1 className="font-playfair text-2xl sm:text-3xl lg:text-4xl font-bold text-luxury-black mb-2">
-                  Admin Dashboard
+                  Welcome, {profile?.full_name || "Admin"}
                 </h1>
                 <p className="font-inter text-sm sm:text-base text-luxury-black/70">
                   Manage users, appointments, and system settings
