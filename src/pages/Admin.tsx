@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Calendar, Settings, Trophy, DollarSign, TrendingUp, Trash2 } from "lucide-react";
+import { Users, Calendar, Settings, Trophy, DollarSign, TrendingUp, Trash2, User } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -50,6 +52,7 @@ interface AdminStats {
 const Admin = () => {
   const { isSignedIn, isAdmin, isLoading, profile } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [users, setUsers] = useState<Profile[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stats, setStats] = useState<AdminStats>({
@@ -375,13 +378,31 @@ const Admin = () => {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6 sm:mb-8">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="font-playfair text-2xl sm:text-3xl lg:text-4xl font-bold text-luxury-black mb-2">
-                  Welcome, {profile?.full_name || "Admin"}
-                </h1>
-                <p className="font-inter text-sm sm:text-base text-luxury-black/70">
-                  Manage users, appointments, and system settings
-                </p>
+              <div className="flex items-center gap-4">
+                <Avatar 
+                  className="h-16 w-16 sm:h-20 sm:w-20 cursor-pointer ring-2 ring-luxury-gold hover:ring-4 transition-all"
+                  onClick={() => navigate('/admin/profile')}
+                >
+                  <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || "Admin"} />
+                  <AvatarFallback className="bg-luxury-gold text-white text-xl">
+                    <User className="h-8 w-8" />
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h1 className="font-playfair text-2xl sm:text-3xl lg:text-4xl font-bold text-luxury-black mb-2">
+                    Welcome, {profile?.full_name || "Admin"}
+                  </h1>
+                  <p className="font-inter text-sm sm:text-base text-luxury-black/70">
+                    Manage users, appointments, and system settings
+                  </p>
+                  <Button 
+                    variant="link" 
+                    className="h-auto p-0 text-luxury-gold hover:text-luxury-gold/80"
+                    onClick={() => navigate('/admin/profile')}
+                  >
+                    Edit Profile
+                  </Button>
+                </div>
               </div>
               <div className="self-start sm:self-auto">
                 <NotificationCenter />
