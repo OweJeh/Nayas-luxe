@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Calendar, Clock, Crown, Mail, Phone, User, Gift, Award, Upload, Save } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Calendar, Clock, Crown, Mail, Phone, User, Gift, Award, Upload, Save, Edit } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -24,7 +25,7 @@ const AdminProfile = () => {
   const [giftForm, setGiftForm] = useState<LoyaltyGift>({ user_id: "", points: 0, reason: "" });
   const [isGifting, setIsGifting] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
-  const [editMode, setEditMode] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name || "");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [uploading, setUploading] = useState(false);
@@ -117,7 +118,7 @@ const AdminProfile = () => {
         description: "Your profile has been updated successfully"
       });
 
-      setEditMode(false);
+      setDialogOpen(false);
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
@@ -253,25 +254,99 @@ const AdminProfile = () => {
                   <CardTitle className="font-playfair text-2xl text-luxury-black">
                     Admin Profile
                   </CardTitle>
-                  <Button
-                    onClick={() => editMode ? handleSaveProfile() : setEditMode(true)}
-                    disabled={saving}
-                    className="bg-luxury-gold hover:bg-luxury-gold/90"
-                  >
-                    {editMode ? (
-                      <>
-                        <Save className="h-4 w-4 mr-2" />
-                        {saving ? "Saving..." : "Save"}
-                      </>
-                    ) : (
-                      "Edit Profile"
-                    )}
-                  </Button>
+                  <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="bg-luxury-gold hover:bg-luxury-gold/90">
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit Profile
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[500px]">
+                      <DialogHeader>
+                        <DialogTitle className="font-playfair text-2xl">Edit Profile</DialogTitle>
+                        <DialogDescription>
+                          Update your profile information and avatar
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-6 py-4">
+                        {/* Avatar Upload */}
+                        <div className="flex flex-col items-center gap-4">
+                          <Avatar className="h-32 w-32">
+                            <AvatarImage src={profile?.avatar_url} alt={profile?.full_name} />
+                            <AvatarFallback className="bg-luxury-gold text-white text-3xl">
+                              {profile?.full_name?.charAt(0)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <Label
+                            htmlFor="avatar-upload"
+                            className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-luxury-gold hover:bg-luxury-gold/90 text-white rounded-md transition-colors"
+                          >
+                            <Upload className="h-4 w-4" />
+                            {uploading ? "Uploading..." : "Upload Photo"}
+                          </Label>
+                          <Input
+                            id="avatar-upload"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleAvatarUpload}
+                            disabled={uploading}
+                          />
+                        </div>
+
+                        {/* Full Name */}
+                        <div className="space-y-2">
+                          <Label htmlFor="fullName" className="text-luxury-black">
+                            Full Name
+                          </Label>
+                          <Input
+                            id="fullName"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className="bg-white"
+                          />
+                        </div>
+
+                        {/* Phone */}
+                        <div className="space-y-2">
+                          <Label htmlFor="phone" className="text-luxury-black">
+                            Phone
+                          </Label>
+                          <Input
+                            id="phone"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="Enter phone number"
+                            className="bg-white"
+                          />
+                        </div>
+
+                        {/* Save Button */}
+                        <div className="flex justify-end gap-3 pt-4">
+                          <Button
+                            variant="outline"
+                            onClick={() => setDialogOpen(false)}
+                            disabled={saving}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            onClick={handleSaveProfile}
+                            disabled={saving}
+                            className="bg-luxury-gold hover:bg-luxury-gold/90"
+                          >
+                            <Save className="h-4 w-4 mr-2" />
+                            {saving ? "Saving..." : "Save Changes"}
+                          </Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </CardHeader>
               
               <CardContent className="pt-6 space-y-4">
-                {/* Avatar Upload Section */}
+                {/* Avatar Display - Non-clickable */}
                 <div className="flex flex-col items-center gap-4 p-6 bg-luxury-cream/50 rounded-lg">
                   <Avatar className="h-32 w-32">
                     <AvatarImage src={profile?.avatar_url} alt={profile?.full_name} />
@@ -279,23 +354,6 @@ const AdminProfile = () => {
                       {profile?.full_name?.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="text-center">
-                    <Label
-                      htmlFor="avatar-upload"
-                      className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-luxury-gold hover:bg-luxury-gold/90 text-white rounded-md transition-colors"
-                    >
-                      <Upload className="h-4 w-4" />
-                      {uploading ? "Uploading..." : "Upload Photo"}
-                    </Label>
-                    <Input
-                      id="avatar-upload"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleAvatarUpload}
-                      disabled={uploading}
-                    />
-                  </div>
                 </div>
 
                 {/* Full Name */}
@@ -303,15 +361,7 @@ const AdminProfile = () => {
                   <User className="h-5 w-5 text-luxury-gold" />
                   <div className="flex-1">
                     <p className="text-sm text-luxury-black/60 mb-1">Full Name</p>
-                    {editMode ? (
-                      <Input
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="bg-white"
-                      />
-                    ) : (
-                      <p className="font-inter text-luxury-black">{profile?.full_name}</p>
-                    )}
+                    <p className="font-inter text-luxury-black">{profile?.full_name}</p>
                   </div>
                 </div>
 
@@ -329,16 +379,7 @@ const AdminProfile = () => {
                   <Phone className="h-5 w-5 text-luxury-gold" />
                   <div className="flex-1">
                     <p className="text-sm text-luxury-black/60 mb-1">Phone</p>
-                    {editMode ? (
-                      <Input
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="Enter phone number"
-                        className="bg-white"
-                      />
-                    ) : (
-                      <p className="font-inter text-luxury-black">{profile?.phone || "Not provided"}</p>
-                    )}
+                    <p className="font-inter text-luxury-black">{profile?.phone || "Not set"}</p>
                   </div>
                 </div>
 
