@@ -52,6 +52,9 @@ const StaffDashboard = () => {
 
   const fetchAppointments = async () => {
     try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) return;
+
       const { data, error } = await supabase
         .from('appointments')
         .select(`
@@ -60,6 +63,7 @@ const StaffDashboard = () => {
           appointment_time,
           status,
           price,
+          staff_id,
           profiles!appointments_client_id_fkey (
             full_name
           ),
@@ -68,6 +72,7 @@ const StaffDashboard = () => {
             category
           )
         `)
+        .or(`staff_id.eq.${userData.user.id},staff_id.is.null`)
         .order('appointment_date', { ascending: true });
 
       if (error) {

@@ -1,11 +1,87 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Palette, Eye, Sparkles, Scissors, Star, Clock } from "lucide-react";
+import { Palette, Eye, Sparkles, Scissors, Star, Clock, Tag, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
+import { supabase } from "@/integrations/supabase/client";
+
+interface Service {
+  id: string;
+  name: string;
+  description?: string;
+  category: string;
+  price_min: number;
+  price_max: number;
+  duration_minutes: number;
+  image_url?: string;
+  discount_percentage?: number;
+  promotion_tag?: string;
+  is_featured?: boolean;
+  is_active: boolean;
+}
 
 const Services = () => {
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  const fetchServices = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .eq('is_active', true)
+        .order('is_featured', { ascending: false });
+
+      if (error) throw error;
+      setServices(data || []);
+    } catch (error) {
+      console.error('Error fetching services:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const groupedServices = services.reduce((acc, service) => {
+    if (!acc[service.category]) {
+      acc[service.category] = [];
+    }
+    acc[service.category].push(service);
+    return acc;
+  }, {} as Record<string, Service[]>);
+
+  const categoryInfo: Record<string, { icon: any; title: string; description: string; href: string }> = {
+    makeup: {
+      icon: Palette,
+      title: "Professional Makeup",
+      description: "Transform your look with our expert makeup artistry",
+      href: "/booking/makeup"
+    },
+    lashes: {
+      icon: Eye,
+      title: "Lash Extensions",
+      description: "Enhance your natural beauty with premium lash treatments",
+      href: "/booking/lashes"
+    },
+    nails: {
+      icon: Sparkles,
+      title: "Nail Artistry",
+      description: "Exquisite nail designs and treatments for perfect hands",
+      href: "/booking/nails"
+    },
+    hair: {
+      icon: Scissors,
+      title: "Hair Braiding",
+      description: "Beautiful braided styles celebrating natural hair",
+      href: "/booking/hair"
+    }
+  };
+
   const serviceCategories = [
     {
       icon: Palette,
@@ -83,79 +159,124 @@ const Services = () => {
           </div>
 
           {/* Services Categories */}
-          <div className="space-y-16">
-            {serviceCategories.map((category, categoryIndex) => {
-              const Icon = category.icon;
-              return (
-                <div key={category.title} className="animate-fade-in-up" style={{animationDelay: `${categoryIndex * 0.2 + 0.4}s`}}>
-                  {/* Category Header */}
-                  <div className="text-center mb-8">
-                    <div className="flex items-center justify-center mb-4">
-                      <div className="w-16 h-16 bg-gradient-gold rounded-full flex items-center justify-center">
-                        <Icon className="h-8 w-8 text-luxury-black" />
+          {loading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-luxury-gold"></div>
+            </div>
+          ) : (
+            <div className="space-y-16">
+              {Object.entries(groupedServices).map(([categoryKey, categoryServices], categoryIndex) => {
+                const categoryData = categoryInfo[categoryKey] || serviceCategories.find(c => c.title.toLowerCase().includes(categoryKey));
+                if (!categoryData) return null;
+                
+                const Icon = categoryData.icon;
+                return (
+                  <div key={categoryKey} className="animate-fade-in-up" style={{animationDelay: `${categoryIndex * 0.2 + 0.4}s`}}>
+                    {/* Category Header */}
+                    <div className="text-center mb-8">
+                      <div className="flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 bg-gradient-gold rounded-full flex items-center justify-center">
+                          <Icon className="h-8 w-8 text-luxury-black" />
+                        </div>
                       </div>
+                      <h2 className="font-playfair text-3xl font-bold text-luxury-black mb-2">
+                        {categoryData.title}
+                      </h2>
+                      <p className="font-inter text-luxury-black/70 max-w-2xl mx-auto">
+                        {categoryData.description}
+                      </p>
                     </div>
-                    <h2 className="font-playfair text-3xl font-bold text-luxury-black mb-2">
-                      {category.title}
-                    </h2>
-                    <p className="font-inter text-luxury-black/70 max-w-2xl mx-auto">
-                      {category.description}
-                    </p>
-                  </div>
 
-                  {/* Services Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {category.services.map((service, serviceIndex) => (
-                      <Card 
-                        key={service.name} 
-                        className="card-luxury hover-lift relative"
-                        style={{animationDelay: `${categoryIndex * 0.2 + serviceIndex * 0.05 + 0.6}s`}}
-                      >
-                        {service.popular && (
-                          <Badge className="absolute -top-2 -right-2 bg-luxury-gold text-luxury-black">
-                            <Star className="h-3 w-3 mr-1" />
-                            Popular
-                          </Badge>
-                        )}
+                    {/* Services Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                      {categoryServices.map((service, serviceIndex) => {
+                        const discountedPrice = service.discount_percentage 
+                          ? Math.round(service.price_min * (1 - service.discount_percentage / 100))
+                          : null;
                         
-                        <CardHeader className="pb-3">
-                          <CardTitle className="font-playfair text-lg text-luxury-black">
-                            {service.name}
-                          </CardTitle>
-                          <div className="flex items-center justify-between">
-                            <span className="font-playfair text-2xl font-bold text-luxury-gold">
-                              {service.price}
-                            </span>
-                            <div className="flex items-center text-luxury-black/60">
-                              <Clock className="h-4 w-4 mr-1" />
-                              <span className="font-inter text-sm">{service.duration}</span>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        
-                        <CardContent>
-                          <Link to={category.href}>
-                            <Button className="w-full btn-luxury hover-glow">
-                              Book Now
-                            </Button>
-                          </Link>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
+                        return (
+                         <Card 
+                           key={service.id} 
+                           className={`card-luxury hover-lift relative ${service.is_featured ? 'ring-2 ring-luxury-gold' : ''}`}
+                           style={{animationDelay: `${categoryIndex * 0.2 + serviceIndex * 0.05 + 0.6}s`}}
+                         >
+                           <div className="absolute -top-2 -right-2 flex flex-col gap-1">
+                             {service.is_featured && (
+                               <Badge className="bg-luxury-gold text-luxury-black shadow-lg">
+                                 <Zap className="h-3 w-3 mr-1" />
+                                 Featured
+                               </Badge>
+                             )}
+                             {service.promotion_tag && (
+                               <Badge variant="secondary" className="bg-red-500 text-white shadow-lg">
+                                 <Tag className="h-3 w-3 mr-1" />
+                                 {service.promotion_tag}
+                               </Badge>
+                             )}
+                           </div>
+                           
+                           <CardHeader className="pb-3">
+                             <CardTitle className="font-playfair text-lg text-luxury-black">
+                               {service.name}
+                             </CardTitle>
+                             {service.description && (
+                               <CardDescription className="text-sm">
+                                 {service.description}
+                               </CardDescription>
+                             )}
+                             <div className="flex items-center justify-between">
+                               <div className="flex flex-col">
+                                 {discountedPrice ? (
+                                   <>
+                                     <span className="font-playfair text-sm line-through text-luxury-black/50">
+                                       ₵{service.price_min}
+                                     </span>
+                                     <span className="font-playfair text-2xl font-bold text-red-600">
+                                       ₵{discountedPrice}
+                                       <Badge variant="destructive" className="ml-2 text-xs">
+                                         {service.discount_percentage}% OFF
+                                       </Badge>
+                                     </span>
+                                   </>
+                                 ) : (
+                                   <span className="font-playfair text-2xl font-bold text-luxury-gold">
+                                     ₵{service.price_min}
+                                     {service.price_max !== service.price_min && ` - ₵${service.price_max}`}
+                                   </span>
+                                 )}
+                               </div>
+                               <div className="flex items-center text-luxury-black/60">
+                                 <Clock className="h-4 w-4 mr-1" />
+                                 <span className="font-inter text-sm">{service.duration_minutes}min</span>
+                               </div>
+                             </div>
+                           </CardHeader>
+                           
+                           <CardContent>
+                             <Link to={categoryData.href}>
+                               <Button className="w-full btn-luxury hover-glow">
+                                 Book Now
+                               </Button>
+                             </Link>
+                           </CardContent>
+                         </Card>
+                        );
+                      })}
+                    </div>
 
-                  {/* Category CTA */}
-                  <div className="text-center">
-                    <Link to={category.href}>
-                      <Button size="lg" className="btn-elegant">
-                        View All {category.title} Options
-                      </Button>
-                    </Link>
+                    {/* Category CTA */}
+                    <div className="text-center">
+                      <Link to={categoryData.href}>
+                        <Button size="lg" className="btn-elegant">
+                          View All {categoryData.title} Options
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Service Policies */}
           <div className="mt-20 bg-luxury-gold/10 rounded-2xl p-8 animate-fade-in-up">
