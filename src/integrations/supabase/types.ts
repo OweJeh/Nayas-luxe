@@ -327,37 +327,46 @@ export type Database = {
           category: string
           created_at: string
           description: string | null
+          discount_percentage: number | null
           duration_minutes: number
           id: string
           image_url: string | null
           is_active: boolean
+          is_featured: boolean | null
           name: string
           price_max: number
           price_min: number
+          promotion_tag: string | null
         }
         Insert: {
           category: string
           created_at?: string
           description?: string | null
+          discount_percentage?: number | null
           duration_minutes: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean | null
           name: string
           price_max: number
           price_min: number
+          promotion_tag?: string | null
         }
         Update: {
           category?: string
           created_at?: string
           description?: string | null
+          discount_percentage?: number | null
           duration_minutes?: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean | null
           name?: string
           price_max?: number
           price_min?: number
+          promotion_tag?: string | null
         }
         Relationships: []
       }

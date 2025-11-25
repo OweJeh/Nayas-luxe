@@ -22,6 +22,9 @@ interface Service {
   duration_minutes: number;
   image_url?: string;
   is_active: boolean;
+  discount_percentage?: number;
+  promotion_tag?: string;
+  is_featured?: boolean;
   created_at: string;
 }
 
@@ -39,6 +42,9 @@ const ServicesManager = () => {
     price_max: "",
     duration_minutes: "",
     image_url: "",
+    discount_percentage: "",
+    promotion_tag: "",
+    is_featured: false,
   });
 
   const categories = [
@@ -85,6 +91,9 @@ const ServicesManager = () => {
       price_max: "",
       duration_minutes: "",
       image_url: "",
+      discount_percentage: "",
+      promotion_tag: "",
+      is_featured: false,
     });
     setEditingService(null);
   };
@@ -100,6 +109,9 @@ const ServicesManager = () => {
       price_max: parseInt(formData.price_max),
       duration_minutes: parseInt(formData.duration_minutes),
       image_url: formData.image_url || null,
+      discount_percentage: formData.discount_percentage ? parseInt(formData.discount_percentage) : 0,
+      promotion_tag: formData.promotion_tag || null,
+      is_featured: formData.is_featured,
       is_active: true
     };
 
@@ -152,6 +164,9 @@ const ServicesManager = () => {
       price_max: service.price_max.toString(),
       duration_minutes: service.duration_minutes.toString(),
       image_url: service.image_url || "",
+      discount_percentage: service.discount_percentage?.toString() || "",
+      promotion_tag: service.promotion_tag || "",
+      is_featured: service.is_featured || false,
     });
     setShowCreateDialog(true);
   };
@@ -341,6 +356,44 @@ const ServicesManager = () => {
                     onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
                     placeholder="https://example.com/image.jpg"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="discount_percentage" className="font-inter font-medium">Discount % (Optional)</Label>
+                    <Input
+                      id="discount_percentage"
+                      type="number"
+                      value={formData.discount_percentage}
+                      onChange={(e) => setFormData({ ...formData, discount_percentage: e.target.value })}
+                      placeholder="0"
+                      min="0"
+                      max="100"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="promotion_tag" className="font-inter font-medium">Promotion Tag (Optional)</Label>
+                    <Input
+                      id="promotion_tag"
+                      value={formData.promotion_tag}
+                      onChange={(e) => setFormData({ ...formData, promotion_tag: e.target.value })}
+                      placeholder="e.g., LIMITED TIME, NEW, BESTSELLER"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="is_featured"
+                    checked={formData.is_featured}
+                    onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+                    className="w-4 h-4 text-luxury-gold border-luxury-gold/30 rounded focus:ring-luxury-gold"
+                  />
+                  <Label htmlFor="is_featured" className="font-inter font-medium">
+                    Feature this service (displays prominently)
+                  </Label>
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-4">
