@@ -120,9 +120,25 @@ const StaffDashboard = () => {
 
   const updateAppointmentStatus = async (appointmentId: string, newStatus: 'pending' | 'confirmed' | 'completed' | 'cancelled') => {
     try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) return;
+
+      // Get the current appointment to check if it's assigned
+      const { data: appointment } = await supabase
+        .from('appointments')
+        .select('staff_id')
+        .eq('id', appointmentId)
+        .single();
+
+      // If unassigned, assign to current staff member
+      const updateData: any = { status: newStatus };
+      if (!appointment?.staff_id) {
+        updateData.staff_id = userData.user.id;
+      }
+
       const { error } = await supabase
         .from('appointments')
-        .update({ status: newStatus })
+        .update(updateData)
         .eq('id', appointmentId);
 
       if (error) {
