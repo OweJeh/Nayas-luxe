@@ -117,6 +117,10 @@ const SupabaseBookingForm = ({ selectedServiceId }: BookingFormProps) => {
         throw new Error("Service not found");
       }
 
+      // Calculate discounted price at booking time
+      const discount = service.discount_percentage || 0;
+      const discountedPrice = Math.round(service.price_min * (1 - discount / 100));
+
       const { error } = await supabase
         .from('appointments')
         .insert({
@@ -124,7 +128,7 @@ const SupabaseBookingForm = ({ selectedServiceId }: BookingFormProps) => {
           service_id: selectedService,
           appointment_date: selectedDate,
           appointment_time: selectedTime,
-          price: service.price_min, // Using minimum price as default
+          price: discountedPrice,
           notes: notes || null,
           status: 'pending'
         });
@@ -212,14 +216,20 @@ const SupabaseBookingForm = ({ selectedServiceId }: BookingFormProps) => {
                         <div className="text-sm text-luxury-black/70">{service.description}</div>
                       </div>
                       <div className="ml-4 text-right">
-                        <div className="text-luxury-gold font-medium">
-                          ₵{service.price_min}
-                          {service.price_min !== service.price_max && ` - ₵${service.price_max}`}
+                          <div className="text-luxury-gold font-medium">
+                            {service.discount_percentage ? (
+                              <>
+                                <span className="line-through text-sm text-luxury-black/60 mr-2">₵{service.price_min}{service.price_min !== service.price_max && ` - ₵${service.price_max}`}</span>
+                                <span>₵{Math.round(service.price_min * (1 - (service.discount_percentage || 0) / 100))}{service.price_min !== service.price_max && ` - ₵${Math.round(service.price_max * (1 - (service.discount_percentage || 0) / 100))}`}</span>
+                              </>
+                            ) : (
+                              <span>₵{service.price_min}{service.price_min !== service.price_max && ` - ₵${service.price_max}`}</span>
+                            )}
+                          </div>
+                          <div className="text-xs text-luxury-black/60">
+                            {service.duration_minutes} mins
+                          </div>
                         </div>
-                        <div className="text-xs text-luxury-black/60">
-                          {service.duration_minutes} mins
-                        </div>
-                      </div>
                     </div>
                   </SelectItem>
                 ))}
@@ -288,8 +298,17 @@ const SupabaseBookingForm = ({ selectedServiceId }: BookingFormProps) => {
             <div className="flex justify-between">
               <span className="font-inter text-luxury-black">Price:</span>
               <span className="font-playfair font-semibold text-luxury-gold">
-                ₵{selectedServiceData.price_min}
-                {selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}
+                {selectedServiceData.discount_percentage ? (
+                  <>
+                    <span className="line-through text-sm text-luxury-black/60 mr-2">₵{selectedServiceData.price_min}{selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}</span>
+                    <span>₵{Math.round(selectedServiceData.price_min * (1 - (selectedServiceData.discount_percentage || 0) / 100))}</span>
+                    {selectedServiceData.discount_percentage > 0 && (
+                      <Badge variant="destructive" className="ml-2 text-xs">-{selectedServiceData.discount_percentage}%</Badge>
+                    )}
+                  </>
+                ) : (
+                  <>₵{selectedServiceData.price_min}{selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}</>
+                )}
               </span>
             </div>
             <div className="flex justify-between">

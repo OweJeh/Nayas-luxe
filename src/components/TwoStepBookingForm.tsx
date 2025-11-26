@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import useSiteSettings from "@/hooks/useSiteSettings";
 
 interface Service {
   id: string;
@@ -44,6 +45,7 @@ interface ServiceCategory {
 const TwoStepBookingForm = () => {
   const { user, profile, isSignedIn } = useAuth();
   const { toast } = useToast();
+  const { settings } = useSiteSettings();
   const { service: routeService } = useParams();
   
   const [step, setStep] = useState(1);
@@ -55,6 +57,10 @@ const TwoStepBookingForm = () => {
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingServices, setLoadingServices] = useState(true);
+  const [pointsRate, setPointsRate] = useState<number>(10); // points needed for 1 GHS
+  const [pointsPerBooking, setPointsPerBooking] = useState<number>(50);
+  const [usePoints, setUsePoints] = useState(false);
+  const [pointsToRedeem, setPointsToRedeem] = useState<number>(0);
 
   // Redirect to auth if not signed in
   if (!isSignedIn) {
@@ -152,7 +158,35 @@ const TwoStepBookingForm = () => {
 
   useEffect(() => {
     fetchServices();
+
+    // Keep services list in sync so price updates propagate to booking UI immediately
+    const channel = supabase
+      .channel('booking_services_changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'services' },
+        () => {
+          fetchServices();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [routeService]);
+
+  // fetch points -> currency rate from settings
+  useEffect(() => {
+    // Read loyalty settings from global site settings hook
+    if (settings) {
+      const ptsRate = parseInt(settings.points_to_currency_rate || '', 10);
+      if (!isNaN(ptsRate) && ptsRate > 0) setPointsRate(ptsRate);
+
+      const ptsPer = parseInt(settings.points_per_booking || '', 10);
+      if (!isNaN(ptsPer) && ptsPer > 0) setPointsPerBooking(ptsPer);
+    }
+  }, [settings]);
 
   const handleCategorySelect = (categoryName: string) => {
     setSelectedCategory(categoryName);
@@ -194,26 +228,62 @@ const TwoStepBookingForm = () => {
         throw new Error("Service not found");
       }
 
-      const { error } = await supabase
+      // Calculate discounted price at booking time (service discount)
+      const discount = service.discount_percentage || 0;
+      const discountedPrice = Math.round(service.price_min * (1 - discount / 100));
+
+      // Apply points redemption if opted in
+      let finalPrice = discountedPrice;
+      const pointsRedeemed = usePoints ? Math.max(0, Math.floor(pointsToRedeem)) : 0;
+      let currencyDiscountFromPoints = 0;
+      if (pointsRedeemed > 0) {
+        // pointsRate = points needed for 1 GHS discount
+        currencyDiscountFromPoints = Math.floor(pointsRedeemed / pointsRate);
+        finalPrice = Math.max(0, discountedPrice - currencyDiscountFromPoints);
+      }
+
+      // Create appointment and return created row
+      const { data: createdRows, error: createError } = await supabase
         .from('appointments')
         .insert({
           client_id: user.id,
           service_id: selectedService,
           appointment_date: selectedDate,
           appointment_time: selectedTime,
-          price: service.price_min,
+          price: finalPrice,
           notes: notes || null,
           status: 'pending'
-        });
+        })
+        .select()
+        .single();
 
-      if (error) {
-        console.error('Error creating appointment:', error);
+      if (createError || !createdRows) {
+        console.error('Error creating appointment:', createError);
         toast({
           title: "Booking Failed",
-          description: error.message || "Failed to create appointment. Please try again.",
+          description: (createError && createError.message) || "Failed to create appointment. Please try again.",
           variant: "destructive"
         });
         return;
+      }
+
+      // If points were redeemed, record redemption history and deduct points from profile
+      if (pointsRedeemed > 0) {
+          try {
+          const friendlyDesc = `Redeemed ${pointsRedeemed} pts for ${service.name} on ${new Date(selectedDate).toLocaleDateString()} ${selectedTime}`;
+          await supabase.from('points_redemption_history').insert({
+            user_id: user.id,
+            points_redeemed: pointsRedeemed,
+            reward_description: friendlyDesc
+          });
+
+          // Deduct points from profile
+          const newPoints = Math.max(0, (profile?.loyalty_points || 0) - pointsRedeemed);
+          await supabase.from('profiles').update({ loyalty_points: newPoints }).eq('user_id', user.id);
+        } catch (e) {
+          // non-fatal: log and continue
+          console.error('Error recording redemption or updating points:', e);
+        }
       }
 
       toast({
@@ -362,7 +432,12 @@ const TwoStepBookingForm = () => {
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {categoryServices.map((service) => (
+              {categoryServices.map((service) => {
+                const discount = service.discount_percentage || 0;
+                const discountedMin = Math.round(service.price_min * (1 - discount / 100));
+                const discountedMax = Math.round(service.price_max * (1 - discount / 100));
+
+                return (
                 <Card 
                   key={service.id}
                   className={`card-luxury cursor-pointer transition-all duration-300 hover-lift ${
@@ -391,8 +466,14 @@ const TwoStepBookingForm = () => {
                   <CardContent>
                     <div className="flex justify-between items-center">
                       <div className="text-luxury-gold font-playfair font-semibold text-xl">
-                        ₵{service.price_min}
-                        {service.price_min !== service.price_max && ` - ₵${service.price_max}`}
+                        {discount > 0 ? (
+                          <>
+                            <span className="line-through text-sm text-luxury-black/60 mr-2">₵{service.price_min}{service.price_min !== service.price_max && ` - ₵${service.price_max}`}</span>
+                            <span>₵{discountedMin}{discountedMax !== discountedMin && ` - ₵${discountedMax}`}</span>
+                          </>
+                        ) : (
+                          <span>₵{service.price_min}{service.price_min !== service.price_max && ` - ₵${service.price_max}`}</span>
+                        )}
                       </div>
                       <Button variant="outline" size="sm">
                         <ArrowRight className="h-4 w-4" />
@@ -400,7 +481,8 @@ const TwoStepBookingForm = () => {
                     </div>
                   </CardContent>
                 </Card>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -443,13 +525,31 @@ const TwoStepBookingForm = () => {
               <div className="flex justify-between">
                 <span className="font-inter text-luxury-black">Price:</span>
                 <span className="font-playfair font-semibold text-luxury-gold">
-                  ₵{selectedServiceData.price_min}
-                  {selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}
+                  {selectedServiceData.discount_percentage ? (
+                    <>
+                      <span className="line-through text-sm text-luxury-black/60 mr-2">₵{selectedServiceData.price_min}{selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}</span>
+                      <span>₵{Math.round(selectedServiceData.price_min * (1 - (selectedServiceData.discount_percentage || 0) / 100))}</span>
+                      {selectedServiceData.discount_percentage > 0 && (
+                        <Badge variant="destructive" className="ml-2 text-xs">-{selectedServiceData.discount_percentage}%</Badge>
+                      )}
+                    </>
+                  ) : (
+                    <>₵{selectedServiceData.price_min}{selectedServiceData.price_min !== selectedServiceData.price_max && ` - ₵${selectedServiceData.price_max}`}</>
+                  )}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="font-inter text-luxury-black">Duration:</span>
                 <span className="font-inter text-luxury-black">{selectedServiceData.duration_minutes} minutes</span>
+              </div>
+              {/* Show booking policy for the selected service (per-service override if present) */}
+              <div className="mt-2 p-3 bg-white/70 rounded-md border border-luxury-gold/10">
+                <h4 className="font-inter font-semibold text-sm mb-1">Booking Policy</h4>
+                <p className="text-sm text-luxury-black/70">
+                  { (settings?.service_booking_policies && selectedService && settings.service_booking_policies[selectedService])
+                    || settings?.booking_policy
+                    || '24-hour advance booking required. Same-day appointments subject to availability.' }
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -499,6 +599,38 @@ const TwoStepBookingForm = () => {
               className="bg-luxury-cream border-luxury-gold/30"
             />
           </div>
+
+          {/* Loyalty Points Redemption */}
+          {profile && (
+            <div className="bg-white/60 p-4 rounded-md border border-luxury-gold/20">
+              <div className="flex items-center justify-between mb-2">
+                <div className="font-inter text-sm text-luxury-black">Your Loyalty Points</div>
+                <div className="font-playfair font-semibold text-luxury-black">{profile.loyalty_points || 0} pts</div>
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center">
+                  <input type="checkbox" checked={usePoints} onChange={(e) => { setUsePoints(e.target.checked); if (!e.target.checked) setPointsToRedeem(0); }} className="mr-2" />
+                  <span className="font-inter text-sm">Redeem points for discount</span>
+                </label>
+                {usePoints && (
+                  <div className="flex items-center gap-2">
+                    <Input type="number" min={0} max={profile.loyalty_points || 0} value={pointsToRedeem} onChange={(e) => setPointsToRedeem(Number(e.target.value || 0))} className="w-32" />
+                    <div className="text-sm text-luxury-black/70">({pointsRate} pts = ₵1)</div>
+                  </div>
+                )}
+              </div>
+              {usePoints && (
+                <div className="mt-2 text-sm text-luxury-black/70">
+                  Estimated discount: ₵{Math.floor((pointsToRedeem || 0) / pointsRate)}
+                </div>
+              )}
+              {usePoints && (
+                <div className="mt-2 font-semibold text-luxury-black">
+                  Final price: ₵{Math.max(0, Math.round(selectedServiceData.price_min * (1 - (selectedServiceData.discount_percentage || 0) / 100)) - Math.floor((pointsToRedeem || 0) / pointsRate))}
+                </div>
+              )}
+            </div>
+          )}
 
           <Button 
             type="submit" 

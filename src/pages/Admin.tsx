@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -63,6 +64,12 @@ const Admin = () => {
   });
   const [loyaltyRate, setLoyaltyRate] = useState("50");
   const [pointsRate, setPointsRate] = useState("10");
+  const [loyaltyPolicyText, setLoyaltyPolicyText] = useState("");
+  const [loyaltyRewardsText, setLoyaltyRewardsText] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactAddress, setContactAddress] = useState("");
+  const [bookingPolicy, setBookingPolicy] = useState<string>("24-hour advance booking required. Same-day appointments subject to availability.");
   const [loading, setLoading] = useState(true);
 
   // Redirect to homepage on page refresh
@@ -107,6 +114,7 @@ const Admin = () => {
           appointment_time,
           status,
           price,
+          created_at,
           profiles!appointments_client_id_fkey (
             full_name
           ),
@@ -115,7 +123,7 @@ const Admin = () => {
             category
           )
         `)
-        .order('appointment_date', { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (error) {
         console.error('Error fetching appointments:', error);
@@ -129,6 +137,7 @@ const Admin = () => {
         appointment_time: item.appointment_time,
         status: item.status,
         price: item.price,
+        created_at: item.created_at,
         client: item.profiles,
         services: item.services
       })) || [];
@@ -144,7 +153,7 @@ const Admin = () => {
     const { data, error } = await supabase
       .from('settings')
       .select('key, value')
-      .in('key', ['points_per_booking', 'points_to_currency_rate']);
+      .in('key', ['points_per_booking', 'points_to_currency_rate', 'contact_email', 'contact_phone', 'contact_address', 'booking_policy', 'loyalty_policy_text', 'loyalty_rewards_text']);
 
       if (error) {
         console.error('Error fetching settings:', error);
@@ -158,6 +167,12 @@ const Admin = () => {
 
       setLoyaltyRate(settingsMap.points_per_booking || "50");
       setPointsRate(settingsMap.points_to_currency_rate || "10");
+      setContactEmail(settingsMap.contact_email || "info@nayasluxe.com");
+      setContactPhone(settingsMap.contact_phone || "+233 XX XXX XXXX");
+      setContactAddress(settingsMap.contact_address || "123 Beauty Boulevard, Accra, Ghana");
+      setBookingPolicy(settingsMap.booking_policy || "24-hour advance booking required. Same-day appointments subject to availability.");
+      setLoyaltyPolicyText(settingsMap.loyalty_policy_text || "");
+      setLoyaltyRewardsText(settingsMap.loyalty_rewards_text || "");
     } catch (error) {
       console.error('Error fetching settings:', error);
     }
@@ -204,6 +219,9 @@ const Admin = () => {
       calculateStats();
     }
   }, [users, appointments]);
+
+  // Whether there are any newly booked appointments (pending or confirmed)
+  const hasBookedAppointments = appointments.some(a => a.status === 'pending' || a.status === 'confirmed');
 
   const updateUserRole = async (userId: string, newRole: 'client' | 'staff' | 'admin') => {
     try {
@@ -293,19 +311,35 @@ const Admin = () => {
     try {
       const updates = [
         { key: 'points_per_booking', value: loyaltyRate },
-        { key: 'points_to_currency_rate', value: pointsRate }
+        { key: 'points_to_currency_rate', value: pointsRate },
+        { key: 'booking_policy', value: bookingPolicy },
+        { key: 'loyalty_policy_text', value: loyaltyPolicyText },
+        { key: 'loyalty_rewards_text', value: loyaltyRewardsText },
+        { key: 'contact_email', value: contactEmail },
+        { key: 'contact_phone', value: contactPhone },
+        { key: 'contact_address', value: contactAddress }
       ];
 
       for (const update of updates) {
+        // Use upsert to create or update the setting row reliably
         const { error } = await supabase
           .from('settings')
-          .update({ value: update.value, updated_at: new Date().toISOString() })
-          .eq('key', update.key);
+          .upsert({ key: update.key, value: update.value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
 
         if (error) {
-          console.error('Error updating settings:', error);
+          console.error('Error upserting setting:', update.key, error);
           throw error;
         }
+      }
+
+      // Refresh local state after updates
+      await fetchSettings();
+
+      // Notify other open tabs/components in case realtime messages don't propagate
+      try {
+        localStorage.setItem('nayas-settings-updated', Date.now().toString());
+      } catch (e) {
+        // ignore if storage unavailable
       }
 
       toast({
@@ -471,9 +505,16 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="users" className="space-y-4 sm:space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 gap-1 h-auto p-1">
+              <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 gap-1 h-auto p-1">
               <TabsTrigger value="users" className="text-xs sm:text-sm px-2 py-2">Users</TabsTrigger>
-              <TabsTrigger value="appointments" className="text-xs sm:text-sm px-2 py-2">Appts</TabsTrigger>
+              <TabsTrigger value="appointments" className="text-xs sm:text-sm px-2 py-2">
+                <span className="inline-flex items-center gap-2">
+                  <span>Appts</span>
+                  {hasBookedAppointments && (
+                    <span className="inline-block h-2 w-2 rounded-full bg-red-600 ring-1 ring-white" aria-hidden="true" />
+                  )}
+                </span>
+              </TabsTrigger>
               <TabsTrigger value="services" className="text-xs sm:text-sm px-2 py-2">Services</TabsTrigger>
               <TabsTrigger value="apprenticeships" className="text-xs sm:text-sm px-2 py-2">Training</TabsTrigger>
               <TabsTrigger value="loyalty" className="text-xs sm:text-sm px-2 py-2">Loyalty</TabsTrigger>
@@ -703,6 +744,44 @@ const Admin = () => {
                           How many points equal 1 GHS in discounts
                         </p>
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                      <div>
+                        <Label htmlFor="contact-email" className="font-inter font-medium">Contact Email</Label>
+                        <Input id="contact-email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+                        <p className="text-sm text-luxury-black/70 mt-1">Primary contact email shown across the site</p>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="contact-phone" className="font-inter font-medium">Contact Phone</Label>
+                        <Input id="contact-phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+                        <p className="text-sm text-luxury-black/70 mt-1">Primary phone/WhatsApp number shown across the site</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <Label htmlFor="contact-address" className="font-inter font-medium">Contact Address</Label>
+                      <Input id="contact-address" value={contactAddress} onChange={(e) => setContactAddress(e.target.value)} />
+                      <p className="text-sm text-luxury-black/70 mt-1">Business address for public contact page</p>
+                    </div>
+
+                    <div className="mt-4">
+                      <Label htmlFor="booking-policy" className="font-inter font-medium">Booking Policy</Label>
+                      <Textarea id="booking-policy" value={bookingPolicy} onChange={(e) => setBookingPolicy(e.target.value)} rows={4} className="w-full" />
+                      <p className="text-sm text-luxury-black/70 mt-1">This policy text will be shown on the Services page and other booking-related screens.</p>
+                    </div>
+
+                    <div className="mt-4">
+                      <Label htmlFor="loyalty-policy-text" className="font-inter font-medium">Loyalty Policy Text</Label>
+                      <Textarea id="loyalty-policy-text" value={loyaltyPolicyText} onChange={(e) => setLoyaltyPolicyText(e.target.value)} rows={3} className="w-full" />
+                      <p className="text-sm text-luxury-black/70 mt-1">This text appears under Policies on the Services page describing how loyalty works.</p>
+                    </div>
+
+                    <div className="mt-4">
+                      <Label htmlFor="loyalty-rewards-text" className="font-inter font-medium">Loyalty Rewards Display Text</Label>
+                      <Textarea id="loyalty-rewards-text" value={loyaltyRewardsText} onChange={(e) => setLoyaltyRewardsText(e.target.value)} rows={3} className="w-full" />
+                      <p className="text-sm text-luxury-black/70 mt-1">This exact text will be shown in loyalty info areas (services & booking pages).</p>
                     </div>
 
                     <div className="bg-luxury-gold/10 p-4 rounded-lg">

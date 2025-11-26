@@ -4,9 +4,11 @@ import { Calendar, User, Phone, Mail, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import Header from "@/components/Header";
 import TwoStepBookingForm from "@/components/TwoStepBookingForm";
+import useSiteSettings from "@/hooks/useSiteSettings";
 
 const Booking = () => {
   const { profile, isSignedIn } = useAuth();
+  const { settings } = useSiteSettings();
 
   return (
     <div className="min-h-screen bg-luxury-cream">
@@ -82,19 +84,28 @@ const Booking = () => {
 
                     <div className="border-t border-luxury-gold/20 pt-4">
                       <h4 className="font-playfair font-semibold text-luxury-black mb-3">Booking Policies</h4>
-                      <ul className="space-y-2 text-sm font-inter text-luxury-black/70">
-                        <li>• 24-hour cancellation policy</li>
-                        <li>• 15-minute grace period</li>
-                        <li>• Earn 10 points per ₵100 spent</li>
-                        <li>• Redeem 100 points = ₵10 discount</li>
-                      </ul>
+                      {settings?.booking_policy || settings?.loyalty_policy_text ? (
+                        <div className="text-sm font-inter text-luxury-black/70 space-y-2">
+                          {settings?.booking_policy && <p>{settings.booking_policy}</p>}
+                          {settings?.loyalty_policy_text && <p>{settings.loyalty_policy_text}</p>}
+                        </div>
+                      ) : (
+                        <ul className="space-y-2 text-sm font-inter text-luxury-black/70">
+                          <li>• 24-hour cancellation policy</li>
+                          <li>• 15-minute grace period</li>
+                          <li>• Earn 10 points per ₵100 spent</li>
+                          <li>• Redeem 100 points = ₵10 discount</li>
+                        </ul>
+                      )}
                     </div>
 
-                    <div className="bg-luxury-gold/10 p-4 rounded-lg">
-                      <p className="text-sm font-inter text-luxury-black">
-                        <strong>New Client Bonus:</strong> Get 50 bonus loyalty points on your first booking!
-                      </p>
-                    </div>
+                    {settings?.loyalty_rewards_text && (
+                      <div className="bg-luxury-gold/10 p-4 rounded-lg">
+                        <p className="text-sm font-inter text-luxury-black">
+                          {settings.loyalty_rewards_text}
+                        </p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -104,14 +115,7 @@ const Booking = () => {
                     <CardTitle className="font-playfair text-lg text-luxury-black">Need Help?</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex items-center space-x-3 text-sm">
-                      <Phone className="h-4 w-4 text-luxury-gold" />
-                      <span className="font-inter">+233 XX XXX XXXX</span>
-                    </div>
-                    <div className="flex items-center space-x-3 text-sm">
-                      <Mail className="h-4 w-4 text-luxury-gold" />
-                      <span className="font-inter">info@nayasluxe.com</span>
-                    </div>
+                    <ContactSnippet />
                   </CardContent>
                 </Card>
               </div>
@@ -124,3 +128,26 @@ const Booking = () => {
 };
 
 export default Booking;
+
+const ContactSnippet = () => {
+  const { settings } = useSiteSettings();
+  const phone = settings.contact_phone || '+233 XX XXX XXXX';
+  const email = settings.contact_email || 'info@nayasluxe.com';
+
+  return (
+    <>
+      <div className="flex items-center space-x-3 text-sm">
+        <Phone className="h-4 w-4 text-luxury-gold" />
+        <a href={`tel:${(phone || '').replace(/\s+/g, '')}`} className="font-inter no-underline hover:text-luxury-gold">
+          {phone}
+        </a>
+      </div>
+      <div className="flex items-center space-x-3 text-sm">
+        <Mail className="h-4 w-4 text-luxury-gold" />
+        <a href={`mailto:${email}`} className="font-inter no-underline hover:text-luxury-gold">
+          {email}
+        </a>
+      </div>
+    </>
+  );
+};

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MapPin, Phone, Mail, Clock, MessageSquare, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import useSiteSettings from "@/hooks/useSiteSettings";
 
 const Contact = () => {
   const { toast } = useToast();
@@ -124,34 +125,8 @@ const Contact = () => {
                   </CardHeader>
                   
                   <CardContent className="space-y-6">
-                    <div className="flex items-start space-x-4">
-                      <MapPin className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
-                      <div>
-                        <h4 className="font-inter font-semibold text-luxury-black">Location</h4>
-                        <p className="font-inter text-luxury-black/70">
-                          123 Beauty Boulevard<br />
-                          Accra, Ghana
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start space-x-4">
-                      <Phone className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
-                      <div>
-                        <h4 className="font-inter font-semibold text-luxury-black">Phone</h4>
-                        <p className="font-inter text-luxury-black/70">+233 XX XXX XXXX</p>
-                        <p className="font-inter text-luxury-black/70">WhatsApp Available</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start space-x-4">
-                      <Mail className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
-                      <div>
-                        <h4 className="font-inter font-semibold text-luxury-black">Email</h4>
-                        <p className="font-inter text-luxury-black/70">info@nayasluxe.com</p>
-                        <p className="font-inter text-luxury-black/70">support@nayasluxe.com</p>
-                      </div>
-                    </div>
+                    {/* Use site settings when available, otherwise fall back to defaults */}
+                    <ContactInfo />
 
                     <div className="flex items-start space-x-4">
                       <Clock className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
@@ -219,3 +194,58 @@ const Contact = () => {
 };
 
 export default Contact;
+
+// Small presentational component kept at bottom to access hook and render consistently
+const ContactInfo = () => {
+  const { settings, loading } = useSiteSettings();
+
+  const email = settings.contact_email || 'info@nayasluxe.com';
+  const phone = settings.contact_phone || '+233 XX XXX XXXX';
+  const address = settings.contact_address || '123 Beauty Boulevard, Accra, Ghana';
+
+  return (
+    <>
+      <div className="flex items-start space-x-4">
+        <MapPin className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
+        <div>
+          <h4 className="font-inter font-semibold text-luxury-black">Location</h4>
+          <p className="font-inter text-luxury-black/70">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="no-underline hover:text-luxury-gold"
+            >
+              {address}
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-start space-x-4">
+        <Phone className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
+        <div>
+          <h4 className="font-inter font-semibold text-luxury-black">Phone</h4>
+            <p className="font-inter text-luxury-black/70">
+            <a href={`tel:${(phone || '').replace(/\s+/g, '')}`} className="no-underline hover:text-luxury-gold">
+              {phone}
+            </a>
+          </p>
+          <p className="font-inter text-luxury-black/70">WhatsApp Available</p>
+        </div>
+      </div>
+
+      <div className="flex items-start space-x-4">
+        <Mail className="h-5 w-5 text-luxury-gold mt-1 flex-shrink-0" />
+        <div>
+          <h4 className="font-inter font-semibold text-luxury-black">Email</h4>
+          <p className="font-inter text-luxury-black/70">
+            <a href={`mailto:${email}`} className="no-underline hover:text-luxury-gold">
+              {email}
+            </a>
+          </p>
+        </div>
+      </div>
+    </>
+  );
+};

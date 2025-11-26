@@ -2,15 +2,20 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://ropgykphpknfymxvzgxd.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvcGd5a3BocGtuZnlteHZ6Z3hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU3ODYzNzUsImV4cCI6MjA3MTM2MjM3NX0._JQkohu2XkC7DnARPQhfv1iZhBsG7j-N-U0TObGNSuY";
+// Prefer environment variables for deploys. Fall back to the bundled values for local dev.
+const FALLBACK_SUPABASE_URL = "https://ropgykphpknfymxvzgxd.supabase.co";
+const FALLBACK_SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvcGd5a3BocGtuZnlteHZ6Z3hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU3ODYzNzUsImV4cCI6MjA3MTM2MjM3NX0._JQkohu2XkC7DnARPQhfv1iZhBsG7j-N-U0TObGNSuY";
+
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || FALLBACK_SUPABASE_URL;
+const SUPABASE_PUBLISHABLE_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string) || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: localStorage,
+    // Storage must be referenced on client-side; window.localStorage is fine in browsers.
+    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
     persistSession: true,
     autoRefreshToken: true,
   }

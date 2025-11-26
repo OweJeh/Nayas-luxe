@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveImageUrl } from "@/utils/imageUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Carousel,
@@ -29,6 +30,7 @@ interface FeaturedService {
 const FeaturedServicesCarousel = () => {
   const [featuredServices, setFeaturedServices] = useState<FeaturedService[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resolvedMap, setResolvedMap] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
     const fetchFeaturedServices = async () => {
@@ -47,7 +49,43 @@ const FeaturedServicesCarousel = () => {
     };
 
     fetchFeaturedServices();
+
+    // Subscribe to realtime changes for services so featured items update instantly
+    const channel = supabase
+      .channel('featured_services_changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'services' },
+        () => {
+          fetchFeaturedServices();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!featuredServices || featuredServices.length === 0) return;
+
+    const load = async () => {
+      const map: Record<string, string | null> = {};
+      await Promise.all(
+        featuredServices.map(async (s) => {
+          try {
+            map[s.id] = await resolveImageUrl(s.image_url || null);
+          } catch (e) {
+            map[s.id] = null;
+          }
+        })
+      );
+      setResolvedMap(map);
+    };
+
+    load();
+  }, [featuredServices]);
 
   if (loading || featuredServices.length === 0) {
     return null;
@@ -88,11 +126,19 @@ const FeaturedServicesCarousel = () => {
                 <div className="p-2">
                   <Card className="card-luxury hover-lift overflow-hidden group animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
                     <div className="relative h-48 bg-gradient-to-br from-luxury-gold/20 to-luxury-cream overflow-hidden">
-                      {service.image_url ? (
+                      {resolvedMap[service.id] ? (
+                        <img
+                          src={resolvedMap[service.id] as string}
+                          alt={service.name}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          loading="lazy"
+                        />
+                      ) : service.image_url && (/^(https?:)?\/\//.test(service.image_url) || service.image_url.startsWith('/')) ? (
                         <img
                           src={service.image_url}
                           alt={service.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          loading="lazy"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
@@ -100,11 +146,18 @@ const FeaturedServicesCarousel = () => {
                         </div>
                       )}
                       
-                      {service.promotion_tag && (
-                        <Badge className="absolute top-4 right-4 bg-luxury-black text-luxury-gold border-luxury-gold animate-pulse">
-                          {service.promotion_tag}
-                        </Badge>
-                      )}
+                      {/* FEATURED label with promotion pill stacked underneath */}
+                      <div className="absolute top-3 right-3 z-20 pointer-events-none flex flex-col items-end gap-1">
+                        <span className="inline-flex items-center bg-luxury-black text-luxury-gold font-bold uppercase text-xs sm:text-sm px-4 py-1 shadow-lg rounded-md">
+                          FEATURED
+                        </span>
+
+                        {service.promotion_tag && (
+                          <span className="inline-flex items-center bg-luxury-gold text-luxury-black font-semibold uppercase text-[10px] px-3 py-1 rounded-full shadow-md pointer-events-none">
+                            {service.promotion_tag}
+                          </span>
+                        )}
+                      </div>
                       
                       {service.discount_percentage && service.discount_percentage > 0 && (
                         <Badge className="absolute top-4 left-4 bg-luxury-gold text-luxury-black font-bold text-lg">

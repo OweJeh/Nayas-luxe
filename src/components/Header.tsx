@@ -25,10 +25,11 @@ const Header = () => {
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-3 hover-lift">
-            <img 
-              src="/lovable-uploads/8fe4087e-b35e-4dd8-abe2-d0ed508a5633.png" 
-              alt="Naya's Luxe Logo" 
+            <img
+              src="/lovable-uploads/8fe4087e-b35e-4dd8-abe2-d0ed508a5633.png"
+              alt="Naya's Luxe Logo"
               className="h-12 w-auto"
+              loading="lazy"
             />
           </Link>
 

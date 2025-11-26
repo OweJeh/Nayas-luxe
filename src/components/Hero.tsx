@@ -20,10 +20,11 @@ const Hero = () => {
         <div className="max-w-4xl mx-auto">
           {/* Logo */}
           <div className="animate-fade-in-up mb-8">
-            <img 
-              src="/lovable-uploads/8fe4087e-b35e-4dd8-abe2-d0ed508a5633.png" 
-              alt="Naya's Luxe Logo" 
+            <img
+              src="/lovable-uploads/1a6970cc-f704-4886-9f0f-0f909832f3d2.png"
+              alt="Naya's Luxe Hero Logo"
               className="h-24 w-auto mx-auto mb-6"
+              loading="lazy"
             />
           </div>
 

@@ -143,6 +143,12 @@ const ApplicationsTable = () => {
     return labels[level as keyof typeof labels] || level;
   };
 
+  const normalizeApprenticeship = (appr: any) => {
+    if (!appr) return { title: "Unknown" };
+    if (Array.isArray(appr)) return appr[0] || { title: "Unknown" };
+    return appr;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-32">
@@ -175,7 +181,7 @@ const ApplicationsTable = () => {
                   </div>
                 </TableCell>
                 <TableCell className="font-medium">
-                  {application.apprenticeships.title}
+                  {normalizeApprenticeship(application.apprenticeships).title}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">
@@ -206,7 +212,7 @@ const ApplicationsTable = () => {
                             Application Details
                           </DialogTitle>
                           <DialogDescription className="font-inter">
-                            Review application for {application.apprenticeships.title}
+                            Review application for {normalizeApprenticeship(application.apprenticeships).title}
                           </DialogDescription>
                         </DialogHeader>
                         
@@ -246,7 +252,7 @@ const ApplicationsTable = () => {
                                 </CardHeader>
                                 <CardContent className="space-y-2">
                                   <div>
-                                    <span className="font-medium">Program:</span> {selectedApplication.apprenticeships.title}
+                                    <span className="font-medium">Program:</span> {normalizeApprenticeship(selectedApplication.apprenticeships).title}
                                   </div>
                                   <div>
                                     <span className="font-medium">Experience:</span> {getExperienceLabel(selectedApplication.experience_level)}

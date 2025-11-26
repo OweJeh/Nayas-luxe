@@ -127,12 +127,15 @@ const ApprenticeshipApplicationsManager = () => {
     // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(app => 
-        app.full_name.toLowerCase().includes(query) ||
-        app.email.toLowerCase().includes(query) ||
-        app.apprenticeships.title.toLowerCase().includes(query) ||
-        app.experience_level.toLowerCase().includes(query)
-      );
+      filtered = filtered.filter(app => {
+        const appr = normalizeApprenticeship(app.apprenticeships);
+        return (
+          app.full_name.toLowerCase().includes(query) ||
+          app.email.toLowerCase().includes(query) ||
+          (appr.title || "").toLowerCase().includes(query) ||
+          app.experience_level.toLowerCase().includes(query)
+        );
+      });
     }
 
     setFilteredApplications(filtered);
@@ -211,6 +214,12 @@ const ApprenticeshipApplicationsManager = () => {
       advanced: "Advanced"
     };
     return labels[level as keyof typeof labels] || level;
+  };
+
+  const normalizeApprenticeship = (appr: any) => {
+    if (!appr) return { title: "Unknown", duration_weeks: 0, price: 0 };
+    if (Array.isArray(appr)) return appr[0] || { title: "Unknown", duration_weeks: 0, price: 0 };
+    return appr;
   };
 
   const getExperienceBadge = (level: string) => {
@@ -386,9 +395,9 @@ const ApprenticeshipApplicationsManager = () => {
                     
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="font-medium">{application.apprenticeships.title}</div>
+                        <div className="font-medium">{normalizeApprenticeship(application.apprenticeships).title}</div>
                         <div className="text-sm text-luxury-black/70">
-                          {application.apprenticeships.duration_weeks} weeks • ₵{application.apprenticeships.price}
+                          {normalizeApprenticeship(application.apprenticeships).duration_weeks} weeks • ₵{normalizeApprenticeship(application.apprenticeships).price}
                         </div>
                       </div>
                     </TableCell>
@@ -437,7 +446,7 @@ const ApprenticeshipApplicationsManager = () => {
                                 Application Review: {selectedApplication?.full_name}
                               </DialogTitle>
                               <DialogDescription className="font-inter">
-                                Detailed review for {selectedApplication?.apprenticeships.title}
+                                Detailed review for {selectedApplication ? normalizeApprenticeship(selectedApplication.apprenticeships).title : ""}
                               </DialogDescription>
                             </DialogHeader>
                             
@@ -490,15 +499,15 @@ const ApprenticeshipApplicationsManager = () => {
                                       <CardContent className="space-y-3">
                                         <div className="flex justify-between">
                                           <span className="font-medium">Course:</span>
-                                          <span className="font-semibold">{selectedApplication.apprenticeships.title}</span>
+                                          <span className="font-semibold">{normalizeApprenticeship(selectedApplication.apprenticeships).title}</span>
                                         </div>
                                         <div className="flex justify-between">
                                           <span className="font-medium">Duration:</span>
-                                          <span>{selectedApplication.apprenticeships.duration_weeks} weeks</span>
+                                          <span>{normalizeApprenticeship(selectedApplication.apprenticeships).duration_weeks} weeks</span>
                                         </div>
                                         <div className="flex justify-between">
                                           <span className="font-medium">Fee:</span>
-                                          <span className="font-semibold text-luxury-gold">₵{selectedApplication.apprenticeships.price}</span>
+                                          <span className="font-semibold text-luxury-gold">₵{normalizeApprenticeship(selectedApplication.apprenticeships).price}</span>
                                         </div>
                                         <div className="flex justify-between">
                                           <span className="font-medium">Applied:</span>

@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Palette, Eye, Sparkles, Scissors, Star, Clock, Tag, Zap } from "lucide-react";
+import { Star, Clock, Tag, Zap, Sparkles, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
+import useSiteSettings from "@/hooks/useSiteSettings";
 import { supabase } from "@/integrations/supabase/client";
+import { serviceCategories, categoryInfo } from "@/config/serviceCategories";
+import { resolveImageUrl } from "@/utils/imageUtils";
 
 interface Service {
   id: string;
@@ -25,9 +28,26 @@ interface Service {
 const Services = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resolvedImages, setResolvedImages] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
     fetchServices();
+
+    // Subscribe to realtime changes so updates (like price changes) show immediately
+    const channel = supabase
+      .channel('services_changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'services' },
+        () => {
+          fetchServices();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchServices = async () => {
@@ -40,6 +60,22 @@ const Services = () => {
 
       if (error) throw error;
       setServices(data || []);
+
+      // resolve any non-absolute image urls to public or signed urls from storage
+      const items = data || [];
+      const map: Record<string, string | null> = {};
+      await Promise.all(
+        items.map(async (s: Service) => {
+          try {
+            const resolved = await resolveImageUrl(s.image_url || null);
+            map[s.id] = resolved;
+          } catch (e) {
+            map[s.id] = null;
+          }
+        })
+      );
+
+      setResolvedImages(map);
     } catch (error) {
       console.error('Error fetching services:', error);
     } finally {
@@ -54,92 +90,6 @@ const Services = () => {
     acc[service.category].push(service);
     return acc;
   }, {} as Record<string, Service[]>);
-
-  const categoryInfo: Record<string, { icon: any; title: string; description: string; href: string }> = {
-    makeup: {
-      icon: Palette,
-      title: "Professional Makeup",
-      description: "Transform your look with our expert makeup artistry",
-      href: "/booking/makeup"
-    },
-    lashes: {
-      icon: Eye,
-      title: "Lash Extensions",
-      description: "Enhance your natural beauty with premium lash treatments",
-      href: "/booking/lashes"
-    },
-    nails: {
-      icon: Sparkles,
-      title: "Nail Artistry",
-      description: "Exquisite nail designs and treatments for perfect hands",
-      href: "/booking/nails"
-    },
-    hair: {
-      icon: Scissors,
-      title: "Hair Braiding",
-      description: "Beautiful braided styles celebrating natural hair",
-      href: "/booking/hair"
-    }
-  };
-
-  const serviceCategories = [
-    {
-      icon: Palette,
-      title: "Professional Makeup",
-      description: "Transform your look with our expert makeup artistry",
-      href: "/booking/makeup",
-      services: [
-        { name: "Natural Day Look", price: "₵150", duration: "45 min", popular: false },
-        { name: "Evening Glam", price: "₵200", duration: "60 min", popular: true },
-        { name: "Bridal Makeup", price: "₵300", duration: "90 min", popular: true },
-        { name: "Photoshoot Ready", price: "₵250", duration: "75 min", popular: false },
-        { name: "Party Makeup", price: "₵180", duration: "50 min", popular: false },
-        { name: "Corporate Look", price: "₵120", duration: "30 min", popular: false }
-      ]
-    },
-    {
-      icon: Eye,
-      title: "Lash Extensions",
-      description: "Enhance your natural beauty with premium lash treatments",
-      href: "/booking/lashes",
-      services: [
-        { name: "Classic Lash Extensions", price: "₵200", duration: "2 hours", popular: true },
-        { name: "Volume Lash Extensions", price: "₵280", duration: "2.5 hours", popular: true },
-        { name: "Hybrid Lash Extensions", price: "₵240", duration: "2 hours", popular: false },
-        { name: "Lash Lift & Tint", price: "₵150", duration: "1 hour", popular: false },
-        { name: "Lash Removal", price: "₵80", duration: "45 min", popular: false },
-        { name: "Lash Fill (2-3 weeks)", price: "₵120", duration: "1.5 hours", popular: true }
-      ]
-    },
-    {
-      icon: Sparkles,
-      title: "Nail Artistry",
-      description: "Exquisite nail designs and treatments for perfect hands",
-      href: "/booking/nails",
-      services: [
-        { name: "Classic Manicure", price: "₵80", duration: "45 min", popular: false },
-        { name: "Gel Manicure", price: "₵120", duration: "60 min", popular: true },
-        { name: "Nail Art Design", price: "₵150", duration: "75 min", popular: true },
-        { name: "French Manicure", price: "₵100", duration: "50 min", popular: false },
-        { name: "Pedicure & Polish", price: "₵90", duration: "60 min", popular: false },
-        { name: "Full Set Acrylic", price: "₵200", duration: "2 hours", popular: true }
-      ]
-    },
-    {
-      icon: Scissors,
-      title: "Hair Braiding",
-      description: "Beautiful braided styles celebrating natural hair",
-      href: "/booking/hair",
-      services: [
-        { name: "Box Braids (Medium)", price: "₵200", duration: "4 hours", popular: true },
-        { name: "Box Braids (Small)", price: "₵250", duration: "5 hours", popular: true },
-        { name: "Cornrows", price: "₵120", duration: "2 hours", popular: false },
-        { name: "Twist Styles", price: "₵150", duration: "3 hours", popular: false },
-        { name: "Protective Updo", price: "₵180", duration: "2.5 hours", popular: false },
-        { name: "Hair Wash & Condition", price: "₵80", duration: "1 hour", popular: true }
-      ]
-    }
-  ];
 
   return (
     <div className="min-h-screen bg-luxury-cream">
@@ -197,26 +147,34 @@ const Services = () => {
                         return (
                          <Card 
                            key={service.id} 
-                           className={`card-luxury hover-lift relative ${service.is_featured ? 'ring-2 ring-luxury-gold' : ''}`}
+                           className={`card-luxury hover-lift p-4 relative overflow-hidden ${service.is_featured ? 'ring-2 ring-luxury-gold' : ''}`}
                            style={{animationDelay: `${categoryIndex * 0.2 + serviceIndex * 0.05 + 0.6}s`}}
                          >
-                           <div className="absolute -top-2 -right-2 flex flex-col gap-1">
+                           {/* Badges: featured on right, promotion tag on left */}
+                           <div className="absolute top-0 right-0 flex flex-col items-end pointer-events-none">
                              {service.is_featured && (
-                               <Badge className="bg-luxury-gold text-luxury-black shadow-lg">
-                                 <Zap className="h-3 w-3 mr-1" />
-                                 Featured
-                               </Badge>
-                             )}
-                             {service.promotion_tag && (
-                               <Badge variant="secondary" className="bg-red-500 text-white shadow-lg">
-                                 <Tag className="h-3 w-3 mr-1" />
-                                 {service.promotion_tag}
-                               </Badge>
+                               <span
+                                 className="pointer-events-none inline-flex items-center gap-1 bg-luxury-gold text-luxury-black font-semibold text-[11px] px-2 py-0.5 rounded-full shadow-sm mr-3 mt-3 transform-none"
+                                 aria-label="Featured service"
+                               >
+                                 <span className="text-sm leading-none">⚡</span>
+                                 <span className="uppercase tracking-wide">Featured</span>
+                               </span>
                              )}
                            </div>
+
+                           {/* Left-side promotion tag (matches featured pill background, shows fire emoji) */}
+                           {service.promotion_tag && (
+                            <div className="absolute top-0 left-0 flex items-start pointer-events-none">
+                              <span className="pointer-events-none inline-flex items-center gap-1 bg-red-600 text-white font-semibold text-[11px] px-2 py-0.5 rounded-full shadow-sm ml-3 mt-3 transform-none" aria-label="Promotion tag">
+                                <span className="text-sm leading-none">🔥</span>
+                                <span className="uppercase tracking-wide">{service.promotion_tag}</span>
+                              </span>
+                            </div>
+                           )}
                            
                            <CardHeader className="pb-3">
-                             <CardTitle className="font-playfair text-lg text-luxury-black">
+                             <CardTitle className="font-playfair text-xl md:text-lg font-extrabold text-luxury-black">
                                {service.name}
                              </CardTitle>
                              {service.description && (
@@ -224,6 +182,7 @@ const Services = () => {
                                  {service.description}
                                </CardDescription>
                              )}
+                            
                              <div className="flex items-center justify-between">
                                <div className="flex flex-col">
                                  {discountedPrice ? (
@@ -283,17 +242,9 @@ const Services = () => {
             <h3 className="font-playfair text-2xl font-bold text-luxury-black mb-6 text-center">
               Service Policies & Information
             </h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="text-center">
-                <div className="w-12 h-12 bg-luxury-gold rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Clock className="h-6 w-6 text-luxury-black" />
-                </div>
-                <h4 className="font-inter font-semibold text-luxury-black mb-2">Booking Policy</h4>
-                <p className="font-inter text-sm text-luxury-black/70">
-                  24-hour advance booking required. Same-day appointments subject to availability.
-                </p>
-              </div>
+              <ServicePolicyBooking />
               
               <div className="text-center">
                 <div className="w-12 h-12 bg-luxury-gold rounded-full flex items-center justify-center mx-auto mb-3">
@@ -333,3 +284,20 @@ const Services = () => {
 };
 
 export default Services;
+
+const ServicePolicyBooking = () => {
+  const { settings, loading } = useSiteSettings();
+  const policy = settings.booking_policy || '24-hour advance booking required. Same-day appointments subject to availability.';
+
+  return (
+    <div className="text-center">
+      <div className="w-12 h-12 bg-luxury-gold rounded-full flex items-center justify-center mx-auto mb-3">
+        <Clock className="h-6 w-6 text-luxury-black" />
+      </div>
+      <h4 className="font-inter font-semibold text-luxury-black mb-2">Booking Policy</h4>
+      <p className="font-inter text-sm text-luxury-black/70">
+        {policy}
+      </p>
+    </div>
+  );
+};
